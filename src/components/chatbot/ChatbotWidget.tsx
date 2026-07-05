@@ -4,10 +4,16 @@ import { cn } from '@/lib/utils'
 import { chatbotApi, type ChatMessage } from '@/api/chatbot'
 import { getApiErrorMessage } from '@/lib/utils'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/store/authStore'
 
-const WELCOME: ChatMessage = {
+const WELCOME_EMPLOYEE: ChatMessage = {
   role: 'assistant',
   content: 'Xin chào! Tôi là **UMC AI** — trợ lý HR của bạn. Tôi có thể giúp bạn tìm hiểu về thông báo nội bộ, chính sách, quy định hoặc các câu hỏi nhân sự khác. Bạn cần hỗ trợ gì?',
+}
+
+const WELCOME_HR: ChatMessage = {
+  role: 'assistant',
+  content: 'Xin chào! Tôi là **UMC AI** — trợ lý quản lý của bạn. Tôi có thể giúp bạn:\n• **Tài khoản chờ duyệt** — hỏi "có bao nhiêu tài khoản chờ duyệt?"\n• **Kiến nghị mới** — hỏi "danh sách kiến nghị đang chờ xử lý"\n• **Khiếu nại** — hỏi "có khiếu nại nào chưa xử lý không?"\n• Thông báo, chính sách, Q&A\n\nBạn cần hỗ trợ gì?',
 }
 
 function renderContent(text: string) {
@@ -17,6 +23,11 @@ function renderContent(text: string) {
 }
 
 const ChatbotWidget: React.FC = () => {
+  const user = useAuthStore((s) => s.user)
+  const roleName = user?.roleName || user?.role?.roleName
+  const isHrOrAdmin = roleName === 'HR' || roleName === 'ADMIN'
+  const WELCOME = isHrOrAdmin ? WELCOME_HR : WELCOME_EMPLOYEE
+
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME])
   const [input, setInput] = useState('')
@@ -61,7 +72,7 @@ const ChatbotWidget: React.FC = () => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
   }
 
-  const reset = () => setMessages([WELCOME])
+  const reset = () => setMessages([isHrOrAdmin ? WELCOME_HR : WELCOME_EMPLOYEE])
 
   return (
     <>

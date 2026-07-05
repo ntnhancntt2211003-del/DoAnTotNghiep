@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BarChart3, TrendingUp, Heart, AlertCircle } from 'lucide-react'
 import { dashboardApi } from '@/api/dashboard'
-import { departmentsApi } from '@/api/departments'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const now = new Date()

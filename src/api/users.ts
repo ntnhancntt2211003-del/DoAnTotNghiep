@@ -5,12 +5,22 @@ export interface CreateUserPayload {
   password: string
   userName: string
   roleName: string
+  fullName?: string
+  employeeCode?: string
+  phone?: string
+  departmentId?: string
+  positionId?: string
+  shiftId?: string
+  startDate?: string
 }
 
 export interface UpdateUserPayload {
   email?: string
   userName?: string
-  description: string
+  fullName?: string
+  departmentId?: string
+  positionId?: string
+  shiftId?: string
 }
 
 export interface UpdateUserRolePayload {

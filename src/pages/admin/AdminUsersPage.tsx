@@ -15,6 +15,9 @@ import {
 } from '@/components/ui/dialog'
 import { usersApi, type CreateUserPayload } from '@/api/users'
 import { rolesApi } from '@/api/roles'
+import { departmentsApi, type Department } from '@/api/departments'
+import { positionsApi, type Position } from '@/api/positions'
+import { shiftsApi, type Shift } from '@/api/shifts'
 import { getInitials } from '@/lib/utils'
 import { toast } from 'sonner'
 
@@ -23,11 +26,19 @@ const createSchema = z.object({
   email: z.string().email('Email không hợp lệ'),
   password: z.string().min(6, 'Mật khẩu ít nhất 6 ký tự'),
   roleName: z.string().min(1, 'Chọn một role'),
+  fullName: z.string().optional(),
+  employeeCode: z.string().optional(),
+  departmentId: z.string().optional(),
+  positionId: z.string().optional(),
+  shiftId: z.string().optional(),
 })
 const editSchema = z.object({
-  description: z.string(),
   userName: z.string().min(3, 'Tối thiểu 3 ký tự').optional().or(z.literal('')),
   email: z.string().email('Email không hợp lệ').optional().or(z.literal('')),
+  fullName: z.string().optional(),
+  departmentId: z.string().optional(),
+  positionId: z.string().optional(),
+  shiftId: z.string().optional(),
 })
 const roleSchema = z.object({ roleNameOrId: z.string().min(1, 'Chọn một role') })
 
@@ -45,6 +56,9 @@ interface UserItem {
   roleName?: string
   roleId?: string
   role?: { id: string; roleName: string }
+  departmentId?: string | null
+  positionId?: string | null
+  shiftId?: string | null
   createdAt?: string
 }
 
@@ -57,9 +71,15 @@ const AdminUsersPage: React.FC = () => {
 
   const { data, isLoading } = useQuery({ queryKey: ['users'], queryFn: () => usersApi.getAll() })
   const { data: rolesData } = useQuery({ queryKey: ['roles'], queryFn: () => rolesApi.getAll() })
+  const { data: deptsData } = useQuery({ queryKey: ['departments'], queryFn: () => departmentsApi.getAll() })
+  const { data: posData } = useQuery({ queryKey: ['positions'], queryFn: () => positionsApi.getAll() })
+  const { data: shiftsData } = useQuery({ queryKey: ['shifts'], queryFn: () => shiftsApi.getAll() })
 
   const users: UserItem[] = data?.data?.data ?? data?.data ?? []
   const roles: { id: string; roleName: string }[] = rolesData?.data?.data ?? rolesData?.data ?? []
+  const departments: Department[] = (deptsData?.data as any)?.data ?? deptsData?.data ?? []
+  const positions: Position[] = (posData?.data as any)?.data ?? posData?.data ?? []
+  const shifts: Shift[] = (shiftsData?.data as any)?.data ?? shiftsData?.data ?? []
   const filtered = users.filter(
     (u) => u.userName.toLowerCase().includes(search.toLowerCase()) ||
            u.email.toLowerCase().includes(search.toLowerCase())
@@ -76,7 +96,14 @@ const AdminUsersPage: React.FC = () => {
   })
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: EditData }) => usersApi.update(id, { description: data.description, userName: data.userName, email: data.email }),
+    mutationFn: ({ id, data }: { id: string; data: EditData }) => usersApi.update(id, {
+      userName: data.userName,
+      email: data.email,
+      fullName: data.fullName,
+      departmentId: data.departmentId || undefined,
+      positionId: data.positionId || undefined,
+      shiftId: data.shiftId || undefined,
+    }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['users'] }); toast.success('Cập nhật thành công!'); setEditUser(null) },
     onError: (err: unknown) => { const e = err as { response?: { data?: { message?: string } } }; toast.error(e?.response?.data?.message || 'Cập nhật thất bại.') },
   })
@@ -102,12 +129,19 @@ const AdminUsersPage: React.FC = () => {
               <Plus className="h-4 w-4 mr-1" /> Tạo User
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Tạo User mới</DialogTitle>
               <DialogDescription>Thêm người dùng mới vào hệ thống</DialogDescription>
             </DialogHeader>
-            <form onSubmit={createForm.handleSubmit((d) => createMutation.mutate(d))} className="space-y-3">
+            <form onSubmit={createForm.handleSubmit((d) => createMutation.mutate({
+              ...d,
+              departmentId: d.departmentId || undefined,
+              positionId: d.positionId || undefined,
+              shiftId: d.shiftId || undefined,
+              employeeCode: d.employeeCode || undefined,
+              fullName: d.fullName || undefined,
+            }))} className="space-y-3">
               <div className="space-y-1.5">
                 <Label>Tên đăng nhập</Label>
                 <Input placeholder="johndoe" {...createForm.register('userName')} />
@@ -130,6 +164,35 @@ const AdminUsersPage: React.FC = () => {
                   {roles.map((r) => <option key={r.id} value={r.roleName}>{r.roleName}</option>)}
                 </select>
                 {createForm.formState.errors.roleName && <p className="text-xs text-[hsl(var(--destructive))]">{createForm.formState.errors.roleName.message}</p>}
+              </div>
+              <div className="space-y-1.5">
+                <Label>Họ tên</Label>
+                <Input placeholder="Nguyễn Văn A" {...createForm.register('fullName')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Mã nhân viên</Label>
+                <Input placeholder="NV001" {...createForm.register('employeeCode')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Phòng ban</Label>
+                <select className="flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]" {...createForm.register('departmentId')}>
+                  <option value="">-- Không chọn --</option>
+                  {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Chức vụ</Label>
+                <select className="flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]" {...createForm.register('positionId')}>
+                  <option value="">-- Không chọn --</option>
+                  {positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Ca làm việc</Label>
+                <select className="flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]" {...createForm.register('shiftId')}>
+                  <option value="">-- Không chọn --</option>
+                  {shifts.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Hủy</Button>
@@ -186,7 +249,7 @@ const AdminUsersPage: React.FC = () => {
                       title="Đổi Role"
                     ><Shield className="h-3.5 w-3.5" /></button>
                     <button
-                      onClick={() => { setEditUser(u); editForm.reset({ userName: u.userName, email: u.email, description: u.description || '' }) }}
+                      onClick={() => { setEditUser(u); editForm.reset({ userName: u.userName, email: u.email, fullName: u.fullName || '', departmentId: u.departmentId || '', positionId: u.positionId || '', shiftId: u.shiftId || '' }) }}
                       className="p-1.5 rounded-md text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary)/0.1)] transition-colors"
                       title="Chỉnh sửa"
                     ><Pencil className="h-3.5 w-3.5" /></button>
@@ -215,8 +278,29 @@ const AdminUsersPage: React.FC = () => {
               <Input type="email" {...editForm.register('email')} />
             </div>
             <div className="space-y-1.5">
-              <Label>Giới thiệu</Label>
-              <Input {...editForm.register('description')} />
+              <Label>Họ tên</Label>
+              <Input placeholder="Nguyễn Văn A" {...editForm.register('fullName')} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Phòng ban</Label>
+              <select className="flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]" {...editForm.register('departmentId')}>
+                <option value="">-- Không chọn --</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Chức vụ</Label>
+              <select className="flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]" {...editForm.register('positionId')}>
+                <option value="">-- Không chọn --</option>
+                {positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Ca làm việc</Label>
+              <select className="flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]" {...editForm.register('shiftId')}>
+                <option value="">-- Không chọn --</option>
+                {shifts.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditUser(null)}>Hủy</Button>
