@@ -1,3 +1,12 @@
+export interface IChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface IAiChatService {
+  chat(userMessage: string, history: IChatMessage[]): Promise<string>;
+}
+
 export interface IAiSentimentResult {
   sentiment: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
   score: number;       // 0.0 - 1.0

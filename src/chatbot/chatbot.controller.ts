@@ -11,8 +11,8 @@ export class ChatbotController {
 
   @Post('chat')
   @ApiOperation({ summary: 'Gửi tin nhắn đến AI Chatbot HR' })
-  async chat(@Body() dto: ChatDto, @User('id') _userId: string) {
-    const reply = await this.chatbotService.chat(dto.message, dto.history ?? []);
+  async chat(@Body() dto: ChatDto, @User('id') userId: string) {
+    const reply = await this.chatbotService.chat(dto.message, userId, dto.history ?? []);
     return { statusCode: 200, message: 'OK', data: { reply } };
   }
 }
