@@ -29,14 +29,10 @@ export class FeedbackService {
   }
 
   async create(userId: string, dto: CreateFeedbackDto, files: Express.Multer.File[]) {
-    // Kiểm tra mã nhân viên trước khi cho gửi
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { employeeCode: true, departmentId: true, shiftId: true },
     });
-    if (!user?.employeeCode) {
-      throw new ValidationException('Bạn chưa có mã nhân viên. Vui lòng cập nhật mã nhân viên trong trang cá nhân trước khi gửi phản hồi.');
-    }
 
     try {
 

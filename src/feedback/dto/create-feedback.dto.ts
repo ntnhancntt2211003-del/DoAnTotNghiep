@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { FeedbackType } from '@/common/enums/feedback-type.enum';
 
 export class CreateFeedbackDto {
@@ -21,6 +22,7 @@ export class CreateFeedbackDto {
 
   @ApiPropertyOptional({ example: false, description: 'Gửi ẩn danh' })
   @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   isAnonymous?: boolean = false;
 }
