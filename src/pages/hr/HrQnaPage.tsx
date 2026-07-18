@@ -13,7 +13,7 @@ const HrQnaPage: React.FC = () => {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
 
-  const { data, isLoading } = useQuery({ queryKey: ['hr-qna'], queryFn: () => qnaApi.getAll() })
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['hr-qna'], queryFn: () => qnaApi.getAll() })
   const qnas: QnA[] = (data?.data as any)?.data ?? data?.data ?? []
 
   const answerMut = useMutation({
@@ -36,6 +36,7 @@ const HrQnaPage: React.FC = () => {
       </div>
 
       {isLoading ? <div className="text-center py-12 text-[hsl(var(--muted-foreground))]">Đang tải...</div>
+        : isError ? <div className="text-center py-12 text-red-400"><HelpCircle className="h-8 w-8 mx-auto mb-2 opacity-40" /><p>{getApiErrorMessage(error, 'Không tải được danh sách câu hỏi')}</p></div>
         : qnas.length === 0 ? <div className="text-center py-12 text-[hsl(var(--muted-foreground))]"><HelpCircle className="h-8 w-8 mx-auto mb-2 opacity-40" /><p>Không có câu hỏi nào</p></div>
         : (
           <div className="space-y-3">

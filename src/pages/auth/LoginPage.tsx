@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authApi } from '@/api/auth'
+import { usersApi } from '@/api/users'
 import { useAuthStore } from '@/store/authStore'
 import { getApiErrorMessage } from '@/lib/utils'
 import { normalizeUserProfile } from '@/lib/userProfile'
@@ -34,6 +35,24 @@ const LoginPage: React.FC = () => {
       login(normalizeUserProfile(result.user), result.accessToken)
       toast.success(`Chào mừng trở lại, ${result.user.fullName || result.user.userName}!`)
       navigate('/dashboard')
+
+      const roleName = (result.user as any).roleName || (result.user as any).role?.roleName
+      if (roleName === 'ADMIN') {
+        try {
+          const pendingRes = await usersApi.getPending()
+          const raw = (pendingRes.data as any)
+          const list = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : []
+          if (list.length > 0) {
+            setTimeout(() => {
+              toast.warning(`Có ${list.length} tài khoản đang chờ duyệt`, {
+                description: 'Vào mục "Duyệt tài khoản" để xem và xử lý',
+                action: { label: 'Xem ngay', onClick: () => navigate('/admin/pending-users') },
+                duration: 8000,
+              })
+            }, 600)
+          }
+        } catch {}
+      }
     } catch (error: unknown) {
       toast.error(getApiErrorMessage(error, 'Đăng nhập thất bại. Vui lòng thử lại.'))
     }

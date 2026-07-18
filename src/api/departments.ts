@@ -1,5 +1,19 @@
 import { apiClient } from './client'
 
+export interface DepartmentUser {
+  id: string
+  fullName?: string
+  userName: string
+  employeeCode?: string
+  email: string
+  phone?: string
+  startDate?: string
+  avatarUrl?: string
+  position?: { id: string; name: string }
+  shift?: { id: string; name: string }
+  role?: { roleName: string }
+}
+
 export interface Department {
   id: string
   name: string
@@ -7,6 +21,7 @@ export interface Department {
   description?: string
   managerId?: string
   _count?: { users: number }
+  users?: DepartmentUser[]
   createdAt: string
   updatedAt: string
 }

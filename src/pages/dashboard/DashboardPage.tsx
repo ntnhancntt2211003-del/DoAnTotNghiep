@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
   MessageSquare, ClipboardList, Star, AlertTriangle, Bell,
-  TrendingUp, Heart, Users, BarChart3,
+  TrendingUp, Users, BarChart3,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -199,7 +199,6 @@ const HrDashboard: React.FC = () => {
           <CardHeader><CardTitle className="text-base flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Báo cáo nhanh</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {[
-              { to: '/hr/reports', icon: Heart, label: 'Chỉ số sức khỏe phòng ban', desc: 'Health Score' },
               { to: '/hr/reports', icon: TrendingUp, label: 'Xu hướng phản hồi', desc: 'Trend analysis' },
               { to: '/hr/surveys', icon: ClipboardList, label: 'Kết quả khảo sát', desc: 'Survey results' },
             ].map((item) => (

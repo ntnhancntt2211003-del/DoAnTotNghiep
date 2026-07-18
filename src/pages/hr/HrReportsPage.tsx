@@ -1,46 +1,17 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, TrendingUp, Heart, AlertCircle } from 'lucide-react'
+import { BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
 import { dashboardApi } from '@/api/dashboard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-const now = new Date()
-
-const HealthBar: React.FC<{ score: number; name: string }> = ({ score, name }) => {
-  const color = score >= 70 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500'
-  const textColor = score >= 70 ? 'text-green-400' : score >= 50 ? 'text-yellow-400' : 'text-red-400'
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-medium">{name}</span>
-        <span className={`font-bold ${textColor}`}>{score}/100</span>
-      </div>
-      <div className="h-3 rounded-full bg-[hsl(var(--secondary))] overflow-hidden">
-        <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${score}%` }} />
-      </div>
-    </div>
-  )
-}
-
 const HrReportsPage: React.FC = () => {
-  const [month, setMonth] = useState(now.getMonth() + 1)
-  const [year, setYear] = useState(now.getFullYear())
-
   const { data: overviewData } = useQuery({ queryKey: ['dashboard-overview'], queryFn: dashboardApi.getOverview })
-  const { data: healthData, isLoading: healthLoading } = useQuery({
-    queryKey: ['health-scores', month, year],
-    queryFn: () => dashboardApi.getHealthScores(month, year),
-  })
   const { data: trendData } = useQuery({ queryKey: ['feedback-trend'], queryFn: dashboardApi.getFeedbackTrend })
   const { data: typeData } = useQuery({ queryKey: ['feedback-by-type'], queryFn: dashboardApi.getFeedbackByType })
 
   const overview = (overviewData?.data as any)?.data ?? overviewData?.data
-  const healthScores = (healthData?.data as any)?.data ?? healthData?.data
   const trend = (trendData?.data as any)?.data ?? trendData?.data ?? []
   const byType = (typeData?.data as any)?.data ?? typeData?.data ?? []
-
-  const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Tháng ${i + 1}` }))
-  const YEARS = [2024, 2025, 2026]
 
   return (
     <div className="space-y-6">
@@ -68,48 +39,6 @@ const HrReportsPage: React.FC = () => {
           ))}
         </div>
       )}
-
-      {/* Department Health Score */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Heart className="h-4 w-4 text-red-400" /> Chỉ số sức khỏe phòng ban
-            </CardTitle>
-            <div className="flex gap-2">
-              <select className="rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-2 py-1 text-xs"
-                value={month} onChange={(e) => setMonth(+e.target.value)}>
-                {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-              <select className="rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-2 py-1 text-xs"
-                value={year} onChange={(e) => setYear(+e.target.value)}>
-                {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {healthLoading ? <p className="text-center text-sm text-[hsl(var(--muted-foreground))]">Đang tính...</p>
-            : (healthScores?.departments?.length ?? 0) === 0 ? (
-              <p className="text-center text-sm text-[hsl(var(--muted-foreground))] py-4">
-                Chưa đủ dữ liệu cho tháng {month}/{year}
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {healthScores?.departments?.map((d: any) => (
-                  <div key={d.departmentId} className="space-y-2">
-                    <HealthBar score={d.healthScore} name={d.departmentName} />
-                    <div className="grid grid-cols-3 gap-2 text-xs text-[hsl(var(--muted-foreground))]">
-                      <span>Phản hồi: {d.breakdown?.feedbackScore}/100</span>
-                      <span>Đánh giá: {d.breakdown?.evalScore}/100</span>
-                      <span>Khiếu nại: {d.breakdown?.complaintScore}/100</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-        </CardContent>
-      </Card>
 
       {/* Feedback Trend */}
       {trend.length > 0 && (

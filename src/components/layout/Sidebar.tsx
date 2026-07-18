@@ -10,15 +10,16 @@ import { cn, getInitials, getApiErrorMessage } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { authApi } from '@/api/auth'
 import { notificationsApi } from '@/api/notifications'
+import { usersApi } from '@/api/users'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { toast } from 'sonner'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-interface NavItem { to: string; icon: React.ElementType; label: string }
+interface NavItem { to: string; icon: React.ElementType; label: string; badge?: number }
 
 const commonItems: NavItem[] = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -46,14 +47,6 @@ const hrItems: NavItem[] = [
   { to: '/hr/reports', icon: BarChart3, label: 'Báo cáo & Phân tích' },
 ]
 
-const adminItems: NavItem[] = [
-  { to: '/admin/pending-users', icon: UserCheck, label: 'Duyệt tài khoản' },
-  { to: '/admin/users', icon: Users, label: 'Quản lý nhân viên' },
-  { to: '/admin/departments', icon: Building2, label: 'Phòng ban' },
-  { to: '/admin/positions', icon: Briefcase, label: 'Chức vụ' },
-  { to: '/admin/shifts', icon: Clock, label: 'Ca làm việc' },
-  { to: '/admin/roles', icon: Shield, label: 'Phân quyền' },
-]
 
 interface NavSectionProps { title: string; items: NavItem[]; collapsed: boolean }
 
@@ -63,11 +56,11 @@ const NavSection: React.FC<NavSectionProps> = ({ title, items, collapsed }) => (
       ? <div className="mt-4 mb-1 mx-2 h-px bg-[hsl(var(--border))]" />
       : <p className="text-[10px] font-semibold text-[hsl(var(--muted-foreground))] uppercase tracking-widest px-3 mt-5 mb-1.5">{title}</p>
     }
-    {items.map(({ to, icon: Icon, label }) => (
+    {items.map(({ to, icon: Icon, label, badge }) => (
       <NavLink
         key={to}
         to={to}
-        title={collapsed ? label : undefined}
+        title={collapsed ? `${label}${badge ? ` (${badge})` : ''}` : undefined}
         className={({ isActive }) =>
           cn(
             'flex items-center rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer group',
@@ -81,15 +74,25 @@ const NavSection: React.FC<NavSectionProps> = ({ title, items, collapsed }) => (
         {({ isActive }) => (
           <>
             <span className={cn(
-              'flex items-center justify-center rounded-md transition-all duration-200 shrink-0',
+              'relative flex items-center justify-center rounded-md transition-all duration-200 shrink-0',
               collapsed ? 'h-8 w-8' : 'h-7 w-7',
               isActive
                 ? 'bg-[hsl(var(--primary))] text-white shadow-sm'
                 : 'bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))] group-hover:bg-[hsl(var(--primary)/0.1)] group-hover:text-[hsl(var(--primary))]'
             )}>
               <Icon className="h-3.5 w-3.5" />
+              {!!badge && collapsed && (
+                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  {badge > 99 ? '99+' : badge}
+                </span>
+              )}
             </span>
             {!collapsed && <span className="flex-1 truncate text-[13px]">{label}</span>}
+            {!collapsed && !!badge && (
+              <span className="ml-auto shrink-0 h-5 min-w-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                {badge > 99 ? '99+' : badge}
+              </span>
+            )}
           </>
         )}
       </NavLink>
@@ -119,9 +122,15 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
   })
 
   const handleSend = () => {
-    if (!form.title.trim()) { toast.error('Vui lòng nhập tiêu đề'); return }
-    if (!form.body.trim()) { toast.error('Vui lòng nhập nội dung'); return }
-    sendMutation.mutate(form)
+    const title = form.title.trim()
+    const body = form.body.trim()
+    if (!title) { toast.error('Vui lòng nhập tiêu đề'); return }
+    if (title.length < 3) { toast.error('Tiêu đề tối thiểu 3 ký tự'); return }
+    if (title.length > 200) { toast.error('Tiêu đề tối đa 200 ký tự'); return }
+    if (!body) { toast.error('Vui lòng nhập nội dung'); return }
+    if (body.length < 10) { toast.error('Nội dung tối thiểu 10 ký tự'); return }
+    if (body.length > 1000) { toast.error('Nội dung tối đa 1000 ký tự'); return }
+    sendMutation.mutate({ title, body })
   }
 
   const handleLogout = async () => {
@@ -135,6 +144,29 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
   const isAdmin = role === 'ADMIN'
   const isHR = role === 'HR'
   const isEmployee = role === 'EMPLOYEE'
+
+  const { data: pendingData } = useQuery({
+    queryKey: ['pending-users-count'],
+    queryFn: () => usersApi.getPending(),
+    enabled: isAdmin,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  })
+  const pendingCount: number = (() => {
+    const raw = (pendingData?.data as any)
+    if (Array.isArray(raw?.data)) return raw.data.length
+    if (Array.isArray(raw)) return raw.length
+    return 0
+  })()
+
+  const dynamicAdminItems: NavItem[] = [
+    { to: '/admin/pending-users', icon: UserCheck, label: 'Duyệt tài khoản', badge: pendingCount || undefined },
+    { to: '/admin/users', icon: Users, label: 'Quản lý nhân viên' },
+    { to: '/admin/departments', icon: Building2, label: 'Phòng ban' },
+    { to: '/admin/positions', icon: Briefcase, label: 'Chức vụ' },
+    { to: '/admin/shifts', icon: Clock, label: 'Ca làm việc' },
+    { to: '/admin/roles', icon: Shield, label: 'Phân quyền' },
+  ]
 
   return (
     <>
@@ -176,7 +208,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
           <NavSection title="Menu chính" items={commonItems} collapsed={collapsed} />
           {(isEmployee || isAdmin) && <NavSection title="Người lao động" items={employeeItems} collapsed={collapsed} />}
           {(isHR || isAdmin) && <NavSection title="Nhân sự (HR)" items={hrItems} collapsed={collapsed} />}
-          {isAdmin && <NavSection title="Quản trị hệ thống" items={adminItems} collapsed={collapsed} />}
+          {isAdmin && <NavSection title="Quản trị hệ thống" items={dynamicAdminItems} collapsed={collapsed} />}
         </nav>
 
         {/* Send to HR — employee only */}
@@ -274,7 +306,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">Nội dung <span className="text-red-500">*</span></Label>
               <textarea
-                className="w-full min-h-[96px] rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary)/0.25)] focus:border-[hsl(var(--primary))] transition-all"
+                className="w-full min-h-24 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary)/0.25)] focus:border-[hsl(var(--primary))] transition-all"
                 placeholder="Mô tả chi tiết yêu cầu của bạn..."
                 value={form.body}
                 onChange={(e) => setForm({ ...form, body: e.target.value })}

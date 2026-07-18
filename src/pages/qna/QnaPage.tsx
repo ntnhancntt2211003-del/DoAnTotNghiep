@@ -23,7 +23,7 @@ const QnaPage: React.FC = () => {
   const [form, setForm] = useState({ question: '', category: 'GENERAL' })
   const [expanded, setExpanded] = useState<string | null>(null)
 
-  const { data, isLoading } = useQuery({ queryKey: ['my-qna'], queryFn: qnaApi.getMy })
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['my-qna'], queryFn: qnaApi.getMy })
   const qnas: QnA[] = (data?.data as any)?.data ?? data?.data ?? []
 
   const mutation = useMutation({
@@ -77,6 +77,7 @@ const QnaPage: React.FC = () => {
 
       {/* Danh sách câu hỏi */}
       {isLoading ? <div className="text-center py-8 text-[hsl(var(--muted-foreground))]">Đang tải...</div>
+        : isError ? <p className="text-center text-sm text-red-400 py-6">{getApiErrorMessage(error, 'Không tải được danh sách câu hỏi')}</p>
         : qnas.length === 0 ? <p className="text-center text-sm text-[hsl(var(--muted-foreground))] py-6">Chưa có câu hỏi nào</p>
         : (
           <div className="space-y-3">

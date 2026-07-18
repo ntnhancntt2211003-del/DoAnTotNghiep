@@ -46,6 +46,7 @@ const HrReportsPage = React.lazy(() => import('./pages/hr/HrReportsPage'))
 const AdminUsersPage = React.lazy(() => import('./pages/admin/AdminUsersPage'))
 const AdminRolesPage = React.lazy(() => import('./pages/admin/AdminRolesPage'))
 const AdminDepartmentsPage = React.lazy(() => import('./pages/admin/AdminDepartmentsPage'))
+const DepartmentDetailPage = React.lazy(() => import('./pages/admin/DepartmentDetailPage'))
 const AdminPositionsPage = React.lazy(() => import('./pages/admin/AdminPositionsPage'))
 const AdminShiftsPage = React.lazy(() => import('./pages/admin/AdminShiftsPage'))
 const PendingUsersPage = React.lazy(() => import('./pages/admin/PendingUsersPage'))
@@ -112,6 +113,7 @@ function AppInner() {
               <Route path="/admin/pending-users" element={<PendingUsersPage />} />
               <Route path="/admin/roles" element={<AdminRolesPage />} />
               <Route path="/admin/departments" element={<AdminDepartmentsPage />} />
+              <Route path="/admin/departments/:id" element={<DepartmentDetailPage />} />
               <Route path="/admin/positions" element={<AdminPositionsPage />} />
               <Route path="/admin/shifts" element={<AdminShiftsPage />} />
             </Route>

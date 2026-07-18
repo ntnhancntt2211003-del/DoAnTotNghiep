@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2, Building2, Users } from 'lucide-react'
+import { Plus, Pencil, Trash2, Building2, Users, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
+import { Link } from 'react-router-dom'
 import { departmentsApi, type CreateDepartmentDto, type Department } from '@/api/departments'
 import { getApiErrorMessage } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -92,10 +93,19 @@ const AdminDepartmentsPage: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                {dept.description && <p className="text-sm text-[hsl(var(--muted-foreground))] mb-3">{dept.description}</p>}
-                <div className="flex items-center gap-1.5 text-sm text-[hsl(var(--muted-foreground))]">
-                  <Users className="h-4 w-4" />
-                  <span>{dept._count?.users ?? 0} nhân viên</span>
+                {dept.description && <p className="text-sm text-[hsl(var(--muted-foreground))] mb-3 line-clamp-2">{dept.description}</p>}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-sm text-[hsl(var(--muted-foreground))]">
+                    <Users className="h-4 w-4" />
+                    <span>{dept._count?.users ?? 0} nhân viên</span>
+                  </div>
+                  <Link
+                    to={`/admin/departments/${dept.id}`}
+                    className="flex items-center gap-1 text-xs text-[hsl(var(--primary))] hover:underline font-medium"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Xem chi tiết <ChevronRight className="h-3 w-3" />
+                  </Link>
                 </div>
               </CardContent>
             </Card>
