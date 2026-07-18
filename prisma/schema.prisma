@@ -142,7 +142,6 @@ model Department {
   users           User[]
   feedbacks       Feedback[]
   evaluations     WorkplaceEvaluation[]
-  healthScores    DepartmentHealthScore[]
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -476,26 +475,3 @@ model Recognition {
   @@index([month, year])
 }
 
-// ============================================================
-// ANALYTICS — Department Health Score (cached/computed)
-// ============================================================
-
-model DepartmentHealthScore {
-  id             String     @id @default(uuid())
-  departmentId   String
-  department     Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  month          Int
-  year           Int
-  score          Float      // 0-100
-
-  feedbackScore  Float      // from sentiment
-  surveyScore    Float      // from survey responses
-  complaintRate  Float      // lower is better
-  evalScore      Float      // from workplace evaluations
-
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-
-  @@unique([departmentId, month, year])
-  @@index([month, year])
-}

@@ -125,7 +125,6 @@ export class SeedDbService implements OnModuleInit {
     await this.prisma.file.deleteMany();
     await this.prisma.notification.deleteMany();
     await this.prisma.recognition.deleteMany();
-    await this.prisma.departmentHealthScore.deleteMany();
     await this.prisma.workplaceEvaluation.deleteMany();
     await this.prisma.qnAAnswer.deleteMany();
     await this.prisma.qnA.deleteMany();

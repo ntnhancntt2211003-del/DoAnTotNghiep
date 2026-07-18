@@ -37,7 +37,26 @@ export class DepartmentService implements IDepartmentService {
   async findOne(id: string) {
     const dept = await this.prisma.department.findUnique({
       where: { id },
-      include: { _count: { select: { users: true } } },
+      include: {
+        _count: { select: { users: true } },
+        users: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            fullName: true,
+            userName: true,
+            employeeCode: true,
+            email: true,
+            phone: true,
+            startDate: true,
+            avatarUrl: true,
+            position: { select: { id: true, name: true } },
+            shift: { select: { id: true, name: true } },
+            role: { select: { roleName: true } },
+          },
+          orderBy: { fullName: 'asc' },
+        },
+      },
     });
     if (!dept) throw new NotFoundException('Phòng ban', id);
     return dept;

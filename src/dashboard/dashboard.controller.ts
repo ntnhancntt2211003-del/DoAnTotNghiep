@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
 import { Roles } from '@/common/decorators/metadata';
@@ -15,21 +15,6 @@ export class DashboardController {
   @ApiOperation({ summary: 'Tổng quan hệ thống (HR/Admin)' })
   getOverview() {
     return this.service.getOverview();
-  }
-
-  // HR/Admin: health score từng phòng ban
-  @Get('health-scores')
-  @Roles('ADMIN', 'HR')
-  @ApiOperation({ summary: 'Department Health Score (HR/Admin)' })
-  getHealthScores(
-    @Query('month') month: string,
-    @Query('year') year: string,
-  ) {
-    const now = new Date();
-    return this.service.getDepartmentHealthScores(
-      month ? +month : now.getMonth() + 1,
-      year ? +year : now.getFullYear(),
-    );
   }
 
   // HR/Admin: xu hướng feedback 6 tháng

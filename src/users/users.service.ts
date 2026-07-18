@@ -132,7 +132,7 @@ export class UsersService implements IUsersService {
 
   async findAll() {
     try {
-      const listUsers = await this.prisma.user.findMany({include: { role: {select: { roleName: true }} } });
+      const listUsers = await this.prisma.user.findMany({ where: { isActive: true }, include: { role: { select: { roleName: true } } } });
       return listUsers ? listUsers.map(user => toUserEntity(user)) : [];
     } catch (error: any) {
       if (error instanceof PrismaClientKnownRequestError && error.code === 'P2025') {

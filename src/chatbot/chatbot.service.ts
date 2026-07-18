@@ -180,19 +180,12 @@ export class ChatbotService {
       }), []),
     ]);
 
-    // Nhóm 8: Đánh giá & Health Score
-    const [evalCurrentMonth, healthScores] = await Promise.all([
-      this.safe('evalCurrentMonth', () => this.prisma.workplaceEvaluation.aggregate({
-        where: { month: currentMonth, year: currentYear },
-        _avg: { averageScore: true, salaryScore: true, managementScore: true, colleagueScore: true, environmentScore: true, benefitScore: true, trainingScore: true },
-        _count: { id: true },
-      }), { _avg: {}, _count: { id: 0 } } as any),
-      this.safe('healthScores', () => this.prisma.departmentHealthScore.findMany({
-        where: { month: currentMonth, year: currentYear },
-        include: { department: { select: { name: true } } },
-        orderBy: { score: 'desc' },
-      }), []),
-    ]);
+    // Nhóm 8: Đánh giá môi trường làm việc
+    const evalCurrentMonth = await this.safe('evalCurrentMonth', () => this.prisma.workplaceEvaluation.aggregate({
+      where: { month: currentMonth, year: currentYear },
+      _avg: { averageScore: true, salaryScore: true, managementScore: true, colleagueScore: true, environmentScore: true, benefitScore: true, trainingScore: true },
+      _count: { id: true },
+    }), { _avg: {}, _count: { id: 0 } } as any);
 
     // ── Build context string ──
     const lines: string[] = [];
@@ -314,15 +307,6 @@ export class ChatbotService {
       const avg = (evalCurrentMonth as any)._avg;
       lines.push(`Số lượt: ${evalCount} | Điểm TB: ${avg?.averageScore?.toFixed(2) ?? 'N/A'}/5`);
       lines.push(`Lương: ${avg?.salaryScore?.toFixed(2)} | Quản lý: ${avg?.managementScore?.toFixed(2)} | Đồng nghiệp: ${avg?.colleagueScore?.toFixed(2)} | Môi trường: ${avg?.environmentScore?.toFixed(2)} | Phúc lợi: ${avg?.benefitScore?.toFixed(2)} | Đào tạo: ${avg?.trainingScore?.toFixed(2)}`);
-    }
-
-    lines.push(`\n[ĐIỂM SỨC KHỎE PHÒNG BAN — Tháng ${currentMonth}/${currentYear}]`);
-    if ((healthScores as any[]).length === 0) {
-      lines.push('Chưa có dữ liệu tháng này.');
-    } else {
-      (healthScores as any[]).forEach((h) =>
-        lines.push(`- ${h.department.name}: ${h.score.toFixed(1)}/100`),
-      );
     }
 
     return lines.join('\n');
