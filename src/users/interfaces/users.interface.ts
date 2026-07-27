@@ -30,6 +30,7 @@ export interface IUserEntityWithPassword extends IUserEntity {
 
 export interface IUsersController {
   create(dto: any): Promise<IApiResponse<IUserEntity>>;
+  getNextEmployeeCode(): Promise<IApiResponse<{ employeeCode: string }>>;
   findAll(): Promise<IApiResponse<IUserEntity[]>>;
   findOne(id: string): Promise<IApiResponse<IUserEntity>>;
   update(id: string, dto: any): Promise<IApiResponse<IUserEntity>>;

@@ -107,6 +107,30 @@ export class FilesService {
     }
   }
 
+  // Xóa toàn bộ file trong một folder (vd: feedbacks/<id>) khỏi Storage + bảng File
+  async removeFolder(folder: string): Promise<number> {
+    const sanitizedFolder = this.sanitizedFolder(folder);
+    if (!sanitizedFolder) return 0;
+
+    const filePaths = await this.collectBucketFilePaths(sanitizedFolder);
+    if (filePaths.length === 0) return 0;
+
+    for (let index = 0; index < filePaths.length; index += 100) {
+      const batch = filePaths.slice(index, index + 100);
+      const { error } = await this.supabaseClient.storage
+        .from(this.bucketName)
+        .remove(batch);
+
+      if (error) {
+        throw new Error(`Failed to remove files from Supabase Storage: ${error.message}`);
+      }
+    }
+
+    await this.prisma.file.deleteMany({ where: { path: { in: filePaths } } });
+    this.logger.log(`Deleted ${filePaths.length} file(s) in folder "${sanitizedFolder}".`);
+    return filePaths.length;
+  }
+
   async uploadFile(folder: string, file: Express.Multer.File, userId?: string,): Promise<FileEntity> {
     try {
       const fileExtension = extname(file.originalname);

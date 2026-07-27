@@ -14,6 +14,7 @@ import { IUsersService } from '@/users/interfaces/users.interface';
 import { toUserEntity } from '@/users/helpers/toUserEntity.helper';
 import { NotificationService } from '@/notification/notification.service';
 import { NotificationType } from '@/common/enums/notification-type.enum';
+import { EMPLOYEE_CODE, EMPLOYEE_CODE_PATTERN, INTERN_CODE_PATTERN } from '@/users/constants/employee-code.constant';
 
 @Injectable()
 export class UsersService implements IUsersService {
@@ -81,25 +82,35 @@ export class UsersService implements IUsersService {
         throw new NotFoundException('Role not found');
       }
       const saltRounds = parseInt(this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10', 10);
-      const employeeCode = createUserDto.employeeCode || await this.generateEmployeeCode(false);
-      const newUser = await this.prisma.user.create({
-        data: {
-          email: createUserDto.email,
-          userName: createUserDto.userName,
-          roleId,
-          password: await ensurePasswordHash(createUserDto.password, saltRounds),
-          fullName: createUserDto.fullName ?? null,
-          employeeCode,
-          phone: createUserDto.phone ?? null,
-          departmentId: createUserDto.departmentId ?? null,
-          positionId: createUserDto.positionId ?? null,
-          shiftId: createUserDto.shiftId ?? null,
-          startDate: createUserDto.startDate ? new Date(createUserDto.startDate) : null,
-          isActive: true,
-        },
-        include: { role: { select: { roleName: true } } }
-      });
-      return toUserEntity(newUser);
+      const userData = {
+        email: createUserDto.email,
+        userName: createUserDto.userName,
+        roleId,
+        password: await ensurePasswordHash(createUserDto.password, saltRounds),
+        fullName: createUserDto.fullName ?? null,
+        phone: createUserDto.phone ?? null,
+        departmentId: createUserDto.departmentId ?? null,
+        positionId: createUserDto.positionId ?? null,
+        shiftId: createUserDto.shiftId ?? null,
+        startDate: createUserDto.startDate ? new Date(createUserDto.startDate) : null,
+        isActive: true,
+      };
+      // Mã nhân viên do hệ thống tự sinh, không nhận từ client.
+      // Nếu mã vừa sinh bị user khác chiếm mất (tạo đồng thời) thì sinh lại.
+      for (let attempt = 0; attempt < EMPLOYEE_CODE.MAX_GENERATE_RETRIES; attempt++) {
+        const employeeCode = await this.generateEmployeeCode(false);
+        try {
+          const newUser = await this.prisma.user.create({
+            data: { ...userData, employeeCode },
+            include: { role: { select: { roleName: true } } }
+          });
+          return toUserEntity(newUser);
+        } catch (error: any) {
+          if (this.isEmployeeCodeConflict(error)) continue;
+          throw error;
+        }
+      }
+      throw new ConflictException('Không sinh được mã nhân viên do trùng lặp, vui lòng thử lại.');
     } catch (error: any) {
       if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException(`Error creating user: ${error.message}`);
@@ -116,18 +127,21 @@ export class UsersService implements IUsersService {
       select: { employeeCode: true },
       where: { employeeCode: { not: null } },
     });
-    if (isIntern) {
-      const maxNum = allUsers
-        .filter(u => /^U\d{5}$/.test(u.employeeCode!))
-        .map(u => parseInt(u.employeeCode!.slice(1)))
-        .reduce((max, n) => Math.max(max, n), 0);
-      return `U${String(maxNum + 1).padStart(5, '0')}`;
-    }
+    const prefix = isIntern ? EMPLOYEE_CODE.INTERN_PREFIX : '';
+    const pattern = isIntern ? INTERN_CODE_PATTERN : EMPLOYEE_CODE_PATTERN;
     const maxNum = allUsers
-      .filter(u => /^\d{5}$/.test(u.employeeCode!))
-      .map(u => parseInt(u.employeeCode!))
+      .filter(u => pattern.test(u.employeeCode!))
+      .map(u => parseInt(u.employeeCode!.slice(prefix.length), 10))
       .reduce((max, n) => Math.max(max, n), 0);
-    return String(maxNum + 1).padStart(5, '0');
+    return `${prefix}${String(maxNum + 1).padStart(EMPLOYEE_CODE.DIGITS, '0')}`;
+  }
+
+  /** Lỗi trùng unique constraint đúng ở cột employeeCode */
+  private isEmployeeCodeConflict(error: unknown): boolean {
+    if (!(error instanceof PrismaClientKnownRequestError) || error.code !== 'P2002') return false;
+    const target = error.meta?.target;
+    if (Array.isArray(target)) return target.includes('employeeCode');
+    return typeof target === 'string' && target.includes('employeeCode');
   }
 
   async findAll() {

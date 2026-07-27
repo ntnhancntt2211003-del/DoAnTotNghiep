@@ -62,6 +62,15 @@ export class NotificationService {
   }
 
   async createForHrAndAdmin(senderName: string, title: string, body: string) {
+    return this.notifyHrAndAdmin(
+      NotificationType.EMPLOYEE_REQUEST,
+      title,
+      `[${senderName}]: ${body}`,
+    );
+  }
+
+  // Gửi thông báo cho toàn bộ HR + Admin đang hoạt động
+  async notifyHrAndAdmin(type: NotificationType, title: string, body: string, link?: string) {
     const managers = await this.prisma.user.findMany({
       where: {
         isActive: true,
@@ -71,13 +80,7 @@ export class NotificationService {
     });
     if (!managers.length) return;
     await this.prisma.notification.createMany({
-      data: managers.map((m) => ({
-        userId: m.id,
-        type: NotificationType.EMPLOYEE_REQUEST,
-        title,
-        body: `[${senderName}]: ${body}`,
-        link: null,
-      })),
+      data: managers.map((m) => ({ userId: m.id, type, title, body, link: link ?? null })),
     });
   }
 }

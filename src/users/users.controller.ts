@@ -29,6 +29,13 @@ export class UsersController implements IUsersController {
     return { statusCode: 200, message: 'Users retrieved successfully', data: result };
   }
 
+  @Get('next-employee-code')
+  @ApiOperation({ summary: 'Xem trước mã nhân viên hệ thống sẽ cấp cho user tiếp theo' })
+  async getNextEmployeeCode() {
+    const employeeCode = await this.usersService.generateEmployeeCode(false);
+    return { statusCode: 200, message: 'Next employee code retrieved', data: { employeeCode } };
+  }
+
   @Get('pending')
   @ApiOperation({ summary: 'Danh sách tài khoản chờ duyệt (Admin)' })
   async getPendingUsers() {

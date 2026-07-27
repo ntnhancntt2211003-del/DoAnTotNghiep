@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Body, Patch, Param, Query,
+  Controller, Get, Post, Body, Patch, Delete, Param, Query,
   UploadedFiles, UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -57,6 +57,20 @@ export class FeedbackController {
   @ApiOperation({ summary: 'Chi tiết phản hồi của tôi' })
   findMyOne(@Param('id') id: string, @User('id') userId: string) {
     return this.service.findOneForEmployee(id, userId);
+  }
+
+  // Nhân viên thu hồi phản hồi của mình (chỉ khi HR chưa xử lý)
+  @Patch('my/:id/withdraw')
+  @ApiOperation({ summary: 'Thu hồi phản hồi của tôi (chỉ khi đang chờ xử lý)' })
+  withdraw(@Param('id') id: string, @User('id') userId: string) {
+    return this.service.withdraw(id, userId);
+  }
+
+  // Nhân viên xóa hẳn phản hồi của mình (chỉ khi chưa xử lý hoặc đã thu hồi)
+  @Delete('my/:id')
+  @ApiOperation({ summary: 'Xóa phản hồi của tôi (chỉ khi chưa xử lý hoặc đã thu hồi)' })
+  remove(@Param('id') id: string, @User('id') userId: string) {
+    return this.service.remove(id, userId);
   }
 
   // HR/Admin xem chi tiết

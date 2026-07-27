@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { FeedbackStatus } from '@/common/enums/feedback-status.enum';
 import { SentimentType } from '@/common/enums/sentiment.enum';
+import { EXCLUDE_WITHDRAWN_FILTER } from '@/feedback/constants/feedback-rules.constant';
 
 @Injectable()
 export class DashboardService {
@@ -14,7 +15,7 @@ export class DashboardService {
       recentFeedbacks, recentAnnouncements,
     ] = await Promise.all([
       this.prisma.user.count(),
-      this.prisma.feedback.count(),
+      this.prisma.feedback.count({ where: EXCLUDE_WITHDRAWN_FILTER }),
       this.prisma.survey.count(),
       this.prisma.proposal.count(),
       this.prisma.complaint.count(),
@@ -22,6 +23,7 @@ export class DashboardService {
       this.prisma.proposal.count({ where: { status: 'PENDING' } }),
       this.prisma.complaint.count({ where: { status: 'PENDING' } }),
       this.prisma.feedback.findMany({
+        where: EXCLUDE_WITHDRAWN_FILTER,
         take: 5, orderBy: { createdAt: 'desc' },
         select: { id: true, title: true, type: true, status: true, isAnonymous: true, createdAt: true, department: { select: { name: true } } },
       }),
@@ -49,11 +51,12 @@ export class DashboardService {
 
     const trend = await Promise.all(
       months.map(async ({ month, year }) => {
+        const range = { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) };
         const [total, positive, negative, neutral] = await Promise.all([
-          this.prisma.feedback.count({ where: { createdAt: { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) } } }),
-          this.prisma.feedback.count({ where: { sentiment: SentimentType.POSITIVE, createdAt: { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) } } }),
-          this.prisma.feedback.count({ where: { sentiment: SentimentType.NEGATIVE, createdAt: { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) } } }),
-          this.prisma.feedback.count({ where: { sentiment: SentimentType.NEUTRAL, createdAt: { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) } } }),
+          this.prisma.feedback.count({ where: { ...EXCLUDE_WITHDRAWN_FILTER, createdAt: range } }),
+          this.prisma.feedback.count({ where: { ...EXCLUDE_WITHDRAWN_FILTER, sentiment: SentimentType.POSITIVE, createdAt: range } }),
+          this.prisma.feedback.count({ where: { ...EXCLUDE_WITHDRAWN_FILTER, sentiment: SentimentType.NEGATIVE, createdAt: range } }),
+          this.prisma.feedback.count({ where: { ...EXCLUDE_WITHDRAWN_FILTER, sentiment: SentimentType.NEUTRAL, createdAt: range } }),
         ]);
         return { label: `${month}/${year}`, month, year, total, positive, negative, neutral };
       }),
@@ -67,6 +70,7 @@ export class DashboardService {
     return this.prisma.feedback.groupBy({
       by: ['type'],
       _count: { id: true },
+      where: EXCLUDE_WITHDRAWN_FILTER,
       orderBy: { _count: { id: 'desc' } },
     });
   }
@@ -74,7 +78,7 @@ export class DashboardService {
   // Employee dashboard: thông tin cá nhân + thống kê
   async getEmployeeDashboard(userId: string) {
     const [myFeedbacks, mySurveys, myProposals, myComplaints, announcements] = await Promise.all([
-      this.prisma.feedback.count({ where: { userId } }),
+      this.prisma.feedback.count({ where: { ...EXCLUDE_WITHDRAWN_FILTER, userId } }),
       this.prisma.surveyResponse.count({ where: { userId } }),
       this.prisma.proposal.count({ where: { userId } }),
       this.prisma.complaint.count({ where: { userId } }),

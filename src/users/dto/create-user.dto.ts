@@ -35,11 +35,7 @@ export class CreateUserDto {
   @MaxLength(100)
   fullName?: string;
 
-  @ApiPropertyOptional({ example: 'NV001' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  employeeCode?: string;
+  // employeeCode do server tự sinh (xem UsersService.generateEmployeeCode), client không gửi lên
 
   @ApiPropertyOptional({ example: '0901234567' })
   @IsOptional()
