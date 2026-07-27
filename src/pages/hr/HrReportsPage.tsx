@@ -1,6 +1,6 @@
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, TrendingUp, AlertCircle } from 'lucide-react'
+import { TrendingUp, AlertCircle } from 'lucide-react'
 import { dashboardApi } from '@/api/dashboard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -45,7 +45,7 @@ const HrReportsPage: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingUp className="h-4 w-4 text-blue-400" /> Xu hướng phản hồi 6 tháng gần nhất
+              <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-400" /> Xu hướng phản hồi 6 tháng gần nhất
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -79,7 +79,7 @@ const HrReportsPage: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <AlertCircle className="h-4 w-4 text-orange-400" /> Phân bổ theo loại phản hồi
+              <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" /> Phân bổ theo loại phản hồi
             </CardTitle>
           </CardHeader>
           <CardContent>

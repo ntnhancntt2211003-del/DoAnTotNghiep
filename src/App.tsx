@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import AppLayout from './components/layout/AppLayout'
 import ProtectedRoute from './components/layout/ProtectedRoute'
+import ErrorBoundary from './components/shared/ErrorBoundary'
 import { ThemeProvider, useTheme } from './contexts/ThemeContext'
 
 // Auth pages
@@ -21,8 +22,7 @@ const AnnouncementsPage = React.lazy(() => import('./pages/announcements/Announc
 const AnnouncementDetailPage = React.lazy(() => import('./pages/announcements/AnnouncementDetailPage'))
 
 // Employee pages
-const SubmitFeedbackPage = React.lazy(() => import('./pages/feedback/SubmitFeedbackPage'))
-const MyFeedbacksPage = React.lazy(() => import('./pages/feedback/MyFeedbacksPage'))
+const FeedbackPage = React.lazy(() => import('./pages/feedback/FeedbackPage'))
 const SurveysPage = React.lazy(() => import('./pages/survey/SurveysPage'))
 const SurveyFillPage = React.lazy(() => import('./pages/survey/SurveyFillPage'))
 const MyProposalsPage = React.lazy(() => import('./pages/proposal/MyProposalsPage'))
@@ -89,8 +89,10 @@ function AppInner() {
               <Route path="/announcements" element={<AnnouncementsPage />} />
               <Route path="/announcements/:id" element={<AnnouncementDetailPage />} />
 
-              <Route path="/feedback/submit" element={<SubmitFeedbackPage />} />
-              <Route path="/feedback/my" element={<MyFeedbacksPage />} />
+              <Route path="/feedback" element={<FeedbackPage />} />
+              {/* Route cũ — giữ lại để link/bookmark cũ không hỏng */}
+              <Route path="/feedback/submit" element={<Navigate to="/feedback?tab=submit" replace />} />
+              <Route path="/feedback/my" element={<Navigate to="/feedback" replace />} />
               <Route path="/surveys" element={<SurveysPage />} />
               <Route path="/surveys/:id/fill" element={<SurveyFillPage />} />
               <Route path="/proposals" element={<MyProposalsPage />} />
@@ -131,11 +133,13 @@ function AppInner() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AppInner />
-      </ThemeProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AppInner />
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   )
 }
 

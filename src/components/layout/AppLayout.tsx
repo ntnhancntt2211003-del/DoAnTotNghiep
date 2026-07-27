@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Outlet, useLocation, Link } from 'react-router-dom'
 import { AlertTriangle, User } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/store/authStore'
 import { getUserRoleName } from '@/lib/userProfile'
 import { authApi } from '@/api/auth'
+import { useMediaQuery, DESKTOP_QUERY } from '@/hooks/useMediaQuery'
 
 const ProfileCompleteGuard: React.FC = () => (
   <div className="flex items-center justify-center p-8 min-h-[60vh]">
@@ -37,6 +38,31 @@ const AppLayout: React.FC = () => {
   const { user } = useAuthStore()
   const location = useLocation()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const isDesktop = useMediaQuery(DESKTOP_QUERY)
+
+  // Trên mobile sidebar là drawer đầy đủ — trạng thái thu gọn chỉ áp dụng cho desktop
+  const collapsed = isDesktop && sidebarCollapsed
+
+  // Đổi trang thì đóng drawer; về desktop cũng đóng để không kẹt overlay
+  useEffect(() => { setMobileNavOpen(false) }, [location.pathname])
+  useEffect(() => { if (isDesktop) setMobileNavOpen(false) }, [isDesktop])
+
+  // Khoá cuộn nền khi drawer đang mở
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previous }
+  }, [mobileNavOpen])
+
+  // Esc để đóng drawer
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileNavOpen(false) }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [mobileNavOpen])
 
   const roleName = getUserRoleName(user)
   const isEmployee = roleName === 'EMPLOYEE'
@@ -57,13 +83,19 @@ const AppLayout: React.FC = () => {
 
   return (
     <div className="flex min-h-screen bg-[hsl(var(--background))]">
-      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />
+      <Sidebar
+        collapsed={collapsed}
+        onToggle={() => setSidebarCollapsed(v => !v)}
+        mobileOpen={mobileNavOpen}
+        onMobileClose={() => setMobileNavOpen(false)}
+      />
       <div
-        className="flex-1 flex flex-col transition-all duration-300"
-        style={{ marginLeft: sidebarCollapsed ? '64px' : 'var(--sidebar-width)' }}
+        className="flex min-w-0 flex-1 flex-col transition-all duration-300"
+        // Chỉ chừa chỗ cho sidebar từ lg trở lên; dưới lg sidebar là drawer nổi
+        style={isDesktop ? { marginLeft: collapsed ? '64px' : 'var(--sidebar-width)' } : undefined}
       >
-        <Header />
-        <main className="flex-1 p-6 animate-fade-in">
+        <Header onMenuClick={() => setMobileNavOpen(true)} />
+        <main className="flex-1 p-4 sm:p-6 animate-fade-in">
           {isProfileIncomplete && !isOnProfilePage ? <ProfileCompleteGuard /> : <Outlet />}
         </main>
       </div>

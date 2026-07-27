@@ -101,7 +101,7 @@ const ForgotPasswordPage: React.FC = () => {
                   s === step
                     ? 'gradient-primary text-white'
                     : s < step
-                      ? 'bg-green-500/20 text-green-400 border border-green-500/40'
+                      ? 'bg-green-500/20 text-green-600 dark:text-green-400 border border-green-500/40'
                       : 'bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))]'
                 }`}
               >

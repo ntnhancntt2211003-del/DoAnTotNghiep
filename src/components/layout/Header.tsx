@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Search, X, Check, CheckCheck, Megaphone, ClipboardList, MessageSquare, FileText, AlertCircle, Send, Sun, Moon } from 'lucide-react'
+import { Bell, Search, X, Check, CheckCheck, Megaphone, ClipboardList, MessageSquare, FileText, AlertCircle, Send, Sun, Moon, Menu } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -10,6 +10,10 @@ import { searchApi, type SearchResults } from '@/api/search'
 import { toast } from 'sonner'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useTheme } from '@/contexts/ThemeContext'
+import { resolveNotificationLink } from '@/lib/notificationLink'
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 
 const routeTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -24,6 +28,7 @@ const NOTIFICATION_ICONS: Record<string, React.ReactNode> = {
   SURVEY_PUBLISHED: <ClipboardList className="h-4 w-4 text-purple-500" />,
   ACCOUNT_APPROVED: <Check className="h-4 w-4 text-green-500" />,
   FEEDBACK_RESPONDED: <MessageSquare className="h-4 w-4 text-orange-500" />,
+  FEEDBACK_SUBMITTED: <MessageSquare className="h-4 w-4 text-blue-600 dark:text-blue-400" />,
   PROPOSAL_STATUS: <FileText className="h-4 w-4 text-cyan-500" />,
   COMPLAINT_STATUS: <AlertCircle className="h-4 w-4 text-red-500" />,
   EMPLOYEE_REQUEST: <Send className="h-4 w-4 text-indigo-500" />,
@@ -43,9 +48,11 @@ function timeAgo(dateStr: string) {
 
 interface NotificationDropdownProps {
   onClose: () => void
+  /** Thông báo không có trang đích → mở dialog xem chi tiết ở cấp Header */
+  onShowDetail: (notification: Notification) => void
 }
 
-const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onClose }) => {
+const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onClose, onShowDetail }) => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -75,7 +82,10 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onClose }) 
 
   const handleClick = (n: Notification) => {
     if (!n.isRead) markReadMutation.mutate(n.id)
-    if (n.link) { navigate(n.link); onClose() }
+    const target = resolveNotificationLink(n)
+    onClose()
+    if (target) navigate(target)
+    else onShowDetail(n)
   }
 
   const unread = notifications.filter(n => !n.isRead).length
@@ -129,6 +139,37 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onClose }) 
         )}
       </div>
     </div>
+  )
+}
+
+// ─── Notification Detail Dialog ──────────────────────────────────────────────
+
+interface NotificationDetailDialogProps {
+  notification: Notification | null
+  onClose: () => void
+}
+
+/** Dùng cho thông báo không gắn với trang nào (vd: nhân viên gửi yêu cầu tới HR) */
+const NotificationDetailDialog: React.FC<NotificationDetailDialogProps> = ({ notification, onClose }) => {
+  if (!notification) return null
+
+  return (
+    <Dialog open={!!notification} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-start gap-2">
+            <span className="mt-0.5 shrink-0">
+              {NOTIFICATION_ICONS[notification.type] ?? <Bell className="h-4 w-4 text-muted-foreground" />}
+            </span>
+            <span>{notification.title}</span>
+          </DialogTitle>
+          <DialogDescription>
+            {new Date(notification.createdAt).toLocaleString('vi-VN')} · {timeAgo(notification.createdAt)}
+          </DialogDescription>
+        </DialogHeader>
+        <p className="whitespace-pre-wrap text-sm text-[hsl(var(--foreground))]">{notification.body}</p>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -272,7 +313,12 @@ const ResultItem: React.FC<{ icon: React.ReactNode; label: string; badge?: strin
 
 // ─── Header ──────────────────────────────────────────────────────────────────
 
-const Header: React.FC = () => {
+interface HeaderProps {
+  /** Mở drawer sidebar trên mobile */
+  onMenuClick: () => void
+}
+
+const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { user } = useAuthStore()
   const location = useLocation()
   const navigate = useNavigate()
@@ -281,6 +327,7 @@ const Header: React.FC = () => {
 
   const [showNotif, setShowNotif] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
+  const [detailNotif, setDetailNotif] = useState<Notification | null>(null)
   const notifRef = useRef<HTMLDivElement>(null)
 
   const { data: unreadCount = 0 } = useQuery({
@@ -317,19 +364,30 @@ const Header: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 flex items-center justify-between px-6 border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] backdrop-blur-md sticky top-0 z-20 shadow-sm">
-        <div>
-          <h1 className="text-lg font-semibold text-[hsl(var(--foreground))]">{title}</h1>
-          <p className="text-xs text-[hsl(var(--muted-foreground))]">
-            {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-          </p>
+      <header className="h-16 flex items-center justify-between gap-3 px-4 sm:px-6 border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] backdrop-blur-md sticky top-0 z-20 shadow-sm">
+        <div className="flex min-w-0 items-center gap-2">
+          {/* Mở sidebar trên mobile */}
+          <button
+            onClick={onMenuClick}
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--secondary))] hover:text-[hsl(var(--foreground))] lg:hidden"
+            aria-label="Mở menu điều hướng"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-base sm:text-lg font-semibold text-[hsl(var(--foreground))]">{title}</h1>
+            <p className="hidden sm:block text-xs text-[hsl(var(--muted-foreground))]">
+              {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Search */}
           <button
             onClick={() => setShowSearch(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))] text-sm hover:text-[hsl(var(--foreground))] transition-colors"
+            aria-label="Tìm kiếm"
+            className="flex cursor-pointer items-center gap-2 rounded-lg bg-[hsl(var(--secondary))] px-3 py-2 text-sm text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--foreground))]"
           >
             <Search className="h-4 w-4" />
             <span className="hidden md:inline text-xs">Tìm kiếm...</span>
@@ -350,7 +408,9 @@ const Header: React.FC = () => {
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setShowNotif(v => !v)}
-              className="relative p-2 rounded-lg bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors"
+              aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
+              aria-expanded={showNotif}
+              className="relative cursor-pointer rounded-lg bg-[hsl(var(--secondary))] p-2 text-[hsl(var(--muted-foreground))] transition-colors hover:text-[hsl(var(--foreground))]"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
@@ -360,7 +420,12 @@ const Header: React.FC = () => {
               )}
             </button>
 
-            {showNotif && <NotificationDropdown onClose={() => setShowNotif(false)} />}
+            {showNotif && (
+              <NotificationDropdown
+                onClose={() => setShowNotif(false)}
+                onShowDetail={setDetailNotif}
+              />
+            )}
           </div>
 
           {/* Avatar */}
@@ -375,6 +440,8 @@ const Header: React.FC = () => {
       </header>
 
       {showSearch && <SearchDialog onClose={closeSearch} />}
+
+      <NotificationDetailDialog notification={detailNotif} onClose={() => setDetailNotif(null)} />
     </>
   )
 }

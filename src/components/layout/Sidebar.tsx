@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Shield, User, LogOut,
   MessageSquare, ClipboardList, Megaphone, Star, HelpCircle,
   Building2, Briefcase, Clock, BarChart3, FileText, AlertTriangle,
-  UserCheck, Send, PanelLeftClose, PanelLeftOpen,
+  UserCheck, Send, PanelLeftClose, PanelLeftOpen, X,
 } from 'lucide-react'
 import { cn, getInitials, getApiErrorMessage } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -28,8 +28,7 @@ const commonItems: NavItem[] = [
 ]
 
 const employeeItems: NavItem[] = [
-  { to: '/feedback/submit', icon: MessageSquare, label: 'Gửi phản hồi' },
-  { to: '/feedback/my', icon: ClipboardList, label: 'Phản hồi của tôi' },
+  { to: '/feedback', icon: MessageSquare, label: 'Phản hồi' },
   { to: '/surveys', icon: FileText, label: 'Khảo sát' },
   { to: '/proposals', icon: Star, label: 'Kiến nghị' },
   { to: '/complaints', icon: AlertTriangle, label: 'Khiếu nại' },
@@ -48,9 +47,15 @@ const hrItems: NavItem[] = [
 ]
 
 
-interface NavSectionProps { title: string; items: NavItem[]; collapsed: boolean }
+interface NavSectionProps {
+  title: string
+  items: NavItem[]
+  collapsed: boolean
+  /** Đóng drawer sau khi điều hướng (chỉ có tác dụng trên mobile) */
+  onNavigate?: () => void
+}
 
-const NavSection: React.FC<NavSectionProps> = ({ title, items, collapsed }) => (
+const NavSection: React.FC<NavSectionProps> = ({ title, items, collapsed, onNavigate }) => (
   <div className="mb-1">
     {collapsed
       ? <div className="mt-4 mb-1 mx-2 h-px bg-[hsl(var(--border))]" />
@@ -60,6 +65,7 @@ const NavSection: React.FC<NavSectionProps> = ({ title, items, collapsed }) => (
       <NavLink
         key={to}
         to={to}
+        onClick={onNavigate}
         title={collapsed ? `${label}${badge ? ` (${badge})` : ''}` : undefined}
         className={({ isActive }) =>
           cn(
@@ -103,9 +109,12 @@ const NavSection: React.FC<NavSectionProps> = ({ title, items, collapsed }) => (
 export interface SidebarProps {
   collapsed: boolean
   onToggle: () => void
+  /** Drawer đang mở trên mobile (dưới lg) */
+  mobileOpen: boolean
+  onMobileClose: () => void
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
+const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpen, onMobileClose }) => {
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
   const [sendOpen, setSendOpen] = useState(false)
@@ -170,8 +179,20 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
   return (
     <>
+      {/* Lớp phủ khi mở drawer trên mobile */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          onClick={onMobileClose}
+          aria-hidden="true"
+        />
+      )}
+
       <aside className={cn(
-        'fixed left-0 top-0 h-screen flex flex-col bg-[hsl(var(--card))] border-r border-[hsl(var(--border))] z-30 transition-all duration-300 overflow-hidden',
+        'fixed left-0 top-0 h-screen flex flex-col bg-[hsl(var(--card))] border-r border-[hsl(var(--border))] z-40 transition-all duration-300 overflow-hidden',
+        // Dưới lg là drawer trượt; từ lg trở lên luôn hiện.
+        // AppLayout đảm bảo `collapsed` = false khi ở mobile nên drawer luôn ở dạng đầy đủ.
+        mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         collapsed ? 'w-16' : 'w-(--sidebar-width)'
       )}>
         {/* Logo + collapse button */}
@@ -190,9 +211,17 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
             </div>
           )}
 
+          {/* Mobile: đóng drawer. Desktop: thu gọn/mở rộng */}
+          <button
+            onClick={onMobileClose}
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[hsl(var(--muted-foreground))] transition-colors hover:bg-[hsl(var(--secondary))] hover:text-[hsl(var(--foreground))] lg:hidden"
+            aria-label="Đóng menu"
+          >
+            <X className="h-5 w-5" />
+          </button>
           <button
             onClick={onToggle}
-            className="p-1.5 rounded-lg text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--secondary))] transition-colors shrink-0 cursor-pointer"
+            className="hidden p-1.5 rounded-lg text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--secondary))] transition-colors shrink-0 cursor-pointer lg:block"
             title={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
             aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
           >
@@ -205,10 +234,10 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-2 py-3">
-          <NavSection title="Menu chính" items={commonItems} collapsed={collapsed} />
-          {(isEmployee || isAdmin) && <NavSection title="Người lao động" items={employeeItems} collapsed={collapsed} />}
-          {(isHR || isAdmin) && <NavSection title="Nhân sự (HR)" items={hrItems} collapsed={collapsed} />}
-          {isAdmin && <NavSection title="Quản trị hệ thống" items={dynamicAdminItems} collapsed={collapsed} />}
+          <NavSection title="Menu chính" items={commonItems} collapsed={collapsed} onNavigate={onMobileClose} />
+          {(isEmployee || isAdmin) && <NavSection title="Người lao động" items={employeeItems} collapsed={collapsed} onNavigate={onMobileClose} />}
+          {(isHR || isAdmin) && <NavSection title="Nhân sự (HR)" items={hrItems} collapsed={collapsed} onNavigate={onMobileClose} />}
+          {isAdmin && <NavSection title="Quản trị hệ thống" items={dynamicAdminItems} collapsed={collapsed} onNavigate={onMobileClose} />}
         </nav>
 
         {/* Send to HR — employee only */}
@@ -230,6 +259,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle }) => {
             <button
               onClick={() => setSendOpen(true)}
               title="Gửi thông báo cho HR"
+              aria-label="Gửi thông báo cho HR"
               className="w-full flex justify-center p-2 rounded-lg text-[hsl(var(--primary))] bg-[hsl(var(--primary)/0.06)] hover:bg-[hsl(var(--primary)/0.12)] transition-all duration-200 border border-dashed border-[hsl(var(--primary)/0.3)] cursor-pointer"
             >
               <Send className="h-4 w-4" />

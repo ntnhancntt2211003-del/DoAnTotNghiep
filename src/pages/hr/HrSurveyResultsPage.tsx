@@ -70,8 +70,8 @@ const AggregateTab: React.FC<{ results: QuestionResult[] }> = ({ results }) => {
 
             {r.average !== null && (
               <div className="flex items-center gap-2">
-                <Star className="h-4 w-4 text-yellow-400 fill-yellow-400" />
-                <span className="text-lg font-bold text-yellow-400">{r.average}</span>
+                <Star className="h-4 w-4 text-yellow-600 dark:text-yellow-400 fill-yellow-400" />
+                <span className="text-lg font-bold text-yellow-600 dark:text-yellow-400">{r.average}</span>
                 <span className="text-sm text-[hsl(var(--muted-foreground))]">/ 5 điểm trung bình</span>
               </div>
             )}
@@ -104,7 +104,7 @@ const AggregateTab: React.FC<{ results: QuestionResult[] }> = ({ results }) => {
                   Chi tiết từng người
                 </button>
                 {expanded === r.questionId && (
-                  <div className="mt-2 rounded-lg border border-[hsl(var(--border))] overflow-hidden">
+                  <div className="mt-2 rounded-lg border border-[hsl(var(--border))] overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="bg-[hsl(var(--secondary))] border-b border-[hsl(var(--border))]">

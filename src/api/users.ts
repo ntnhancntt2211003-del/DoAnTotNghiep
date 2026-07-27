@@ -6,7 +6,6 @@ export interface CreateUserPayload {
   userName: string
   roleName: string
   fullName?: string
-  employeeCode?: string
   phone?: string
   departmentId?: string
   positionId?: string
@@ -27,8 +26,13 @@ export interface UpdateUserRolePayload {
   roleNameOrId: string
 }
 
+export interface NextEmployeeCodeResponse {
+  employeeCode: string
+}
+
 export const usersApi = {
   getAll: () => apiClient.get('/users'),
+  getNextEmployeeCode: () => apiClient.get('/users/next-employee-code'),
   getById: (id: string) => apiClient.get(`/users/${id}`),
   create: (data: CreateUserPayload) => apiClient.post('/users', data),
   update: (id: string, data: UpdateUserPayload) => apiClient.patch(`/users/${id}`, data),

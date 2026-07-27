@@ -43,7 +43,7 @@ const QuestionCard: React.FC<{
         </span>
         <CardTitle className="text-sm font-medium leading-normal">
           {question.question}
-          {question.required && <span className="text-red-400 ml-1">*</span>}
+          {question.required && <span className="text-red-600 dark:text-red-400 ml-1">*</span>}
         </CardTitle>
       </div>
     </CardHeader>

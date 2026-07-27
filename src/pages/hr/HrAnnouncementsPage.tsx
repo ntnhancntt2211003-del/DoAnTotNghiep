@@ -158,14 +158,14 @@ const HrAnnouncementsPage: React.FC = () => {
                   <button
                     onClick={() => openEdit(a)}
                     className="p-1.5 rounded hover:bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors cursor-pointer"
-                    title="Chỉnh sửa"
+                    title="Chỉnh sửa" aria-label="Chỉnh sửa"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setDeleteTarget(a)}
                     className="p-1.5 rounded hover:bg-[hsl(var(--destructive)/0.1)] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--destructive))] transition-colors cursor-pointer"
-                    title="Xóa"
+                    title="Xóa" aria-label="Xóa"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

@@ -81,7 +81,7 @@ const ChangePasswordPage: React.FC = () => {
           <React.Fragment key={s}>
             <div className={`flex items-center justify-center h-8 w-8 rounded-full text-sm font-semibold transition-all ${
               s === step ? 'gradient-primary text-white' :
-              s < step ? 'bg-green-500/20 text-green-400 border border-green-500/40' :
+              s < step ? 'bg-green-500/20 text-green-600 dark:text-green-400 border border-green-500/40' :
               'bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))]'
             }`}>{s}</div>
             {s < 2 && <div className={`h-0.5 flex-1 transition-all ${step > s ? 'bg-green-500' : 'bg-[hsl(var(--border))]'}`} />}

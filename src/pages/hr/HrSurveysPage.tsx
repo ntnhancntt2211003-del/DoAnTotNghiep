@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 
 const STATUS_COLOR: Record<string, string> = {
-  DRAFT: 'text-gray-400', ACTIVE: 'text-green-400', CLOSED: 'text-red-400',
+  DRAFT: 'text-gray-600 dark:text-gray-400', ACTIVE: 'text-green-600 dark:text-green-400', CLOSED: 'text-red-600 dark:text-red-400',
 }
 const STATUS_LABEL: Record<string, string> = { DRAFT: 'Nháp', ACTIVE: 'Đang mở', CLOSED: 'Đã đóng' }
 const QUESTION_TYPES: { value: QuestionType; label: string }[] = [

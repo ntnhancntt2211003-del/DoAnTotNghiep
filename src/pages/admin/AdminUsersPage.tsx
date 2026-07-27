@@ -27,7 +27,6 @@ const createSchema = z.object({
   password: z.string().min(6, 'Mật khẩu ít nhất 6 ký tự'),
   roleName: z.string().min(1, 'Chọn một role'),
   fullName: z.string().optional(),
-  employeeCode: z.string().optional(),
   departmentId: z.string().optional(),
   positionId: z.string().optional(),
   shiftId: z.string().optional(),
@@ -74,6 +73,13 @@ const AdminUsersPage: React.FC = () => {
   const { data: deptsData } = useQuery({ queryKey: ['departments'], queryFn: () => departmentsApi.getAll() })
   const { data: posData } = useQuery({ queryKey: ['positions'], queryFn: () => positionsApi.getAll() })
   const { data: shiftsData } = useQuery({ queryKey: ['shifts'], queryFn: () => shiftsApi.getAll() })
+  // Mã nhân viên do server cấp — chỉ lấy để hiển thị trước khi tạo
+  const { data: nextCodeData, isLoading: isLoadingNextCode } = useQuery({
+    queryKey: ['users', 'next-employee-code'],
+    queryFn: () => usersApi.getNextEmployeeCode(),
+    enabled: createOpen,
+  })
+  const nextEmployeeCode: string = (nextCodeData?.data as any)?.data?.employeeCode ?? ''
 
   const users: UserItem[] = data?.data?.data ?? data?.data ?? []
   const roles: { id: string; roleName: string }[] = rolesData?.data?.data ?? rolesData?.data ?? []
@@ -139,7 +145,6 @@ const AdminUsersPage: React.FC = () => {
               departmentId: d.departmentId || undefined,
               positionId: d.positionId || undefined,
               shiftId: d.shiftId || undefined,
-              employeeCode: d.employeeCode || undefined,
               fullName: d.fullName || undefined,
             }))} className="space-y-3">
               <div className="space-y-1.5">
@@ -171,7 +176,15 @@ const AdminUsersPage: React.FC = () => {
               </div>
               <div className="space-y-1.5">
                 <Label>Mã nhân viên</Label>
-                <Input placeholder="NV001" {...createForm.register('employeeCode')} />
+                <Input
+                  readOnly
+                  disabled
+                  value={isLoadingNextCode ? 'Đang lấy mã...' : nextEmployeeCode}
+                  className="cursor-not-allowed opacity-70"
+                />
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">
+                  Mã nhân viên được hệ thống cấp tự động, không cần nhập.
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label>Phòng ban</Label>
@@ -245,13 +258,13 @@ const AdminUsersPage: React.FC = () => {
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => { setRoleUser(u); roleForm.setValue('roleNameOrId', u.roleName || u.role?.roleName || '') }}
-                      className="p-1.5 rounded-md text-[hsl(var(--muted-foreground))] hover:text-purple-400 hover:bg-purple-400/10 transition-colors"
-                      title="Đổi Role"
+                      className="p-1.5 rounded-md text-[hsl(var(--muted-foreground))] hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-400/10 transition-colors"
+                      title="Đổi Role" aria-label="Đổi Role"
                     ><Shield className="h-3.5 w-3.5" /></button>
                     <button
                       onClick={() => { setEditUser(u); editForm.reset({ userName: u.userName, email: u.email, fullName: u.fullName || '', departmentId: u.departmentId || '', positionId: u.positionId || '', shiftId: u.shiftId || '' }) }}
                       className="p-1.5 rounded-md text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary)/0.1)] transition-colors"
-                      title="Chỉnh sửa"
+                      title="Chỉnh sửa" aria-label="Chỉnh sửa"
                     ><Pencil className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>

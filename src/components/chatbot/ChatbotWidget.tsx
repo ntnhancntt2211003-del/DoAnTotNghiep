@@ -55,7 +55,7 @@ const ChatbotWidget: React.FC = () => {
 
     try {
       const res = await chatbotApi.chat(text, history)
-      const reply = res.data?.data?.reply ?? res.data?.reply ?? ''
+      const reply = res.data?.data?.reply ?? ''
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }])
     } catch (e) {
       toast.error(getApiErrorMessage(e, 'Không thể kết nối AI'))
@@ -92,7 +92,7 @@ const ChatbotWidget: React.FC = () => {
               <button
                 onClick={reset}
                 className="text-white/70 hover:text-white text-[11px] px-2 py-1 rounded-md hover:bg-white/10 transition-colors"
-                title="Cuộc trò chuyện mới"
+                title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"
               >
                 Mới
               </button>

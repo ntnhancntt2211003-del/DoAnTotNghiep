@@ -52,7 +52,7 @@ const EmployeeDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard title="Phản hồi đã gửi" value={stats.myFeedbacks ?? 0} description="Tổng phản hồi" icon={MessageSquare} color="bg-blue-100 text-blue-600" to="/feedback/my" />
+        <StatCard title="Phản hồi đã gửi" value={stats.myFeedbacks ?? 0} description="Tổng phản hồi" icon={MessageSquare} color="bg-blue-100 text-blue-600" to="/feedback" />
         <StatCard title="Khảo sát đã điền" value={stats.mySurveys ?? 0} description="Khảo sát hoàn thành" icon={ClipboardList} color="bg-[hsl(var(--primary)/0.12)] text-[hsl(var(--primary))]" to="/surveys" />
         <StatCard title="Kiến nghị" value={stats.myProposals ?? 0} description="Đã gửi" icon={Star} color="bg-emerald-100 text-emerald-600" to="/proposals" />
         <StatCard title="Khiếu nại" value={stats.myComplaints ?? 0} description="Đã gửi" icon={AlertTriangle} color="bg-orange-100 text-orange-600" to="/complaints" />
@@ -113,7 +113,7 @@ const EmployeeDashboard: React.FC = () => {
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { to: '/feedback/submit', icon: MessageSquare, label: 'Gửi phản hồi', color: 'text-blue-600' },
+              { to: '/feedback?tab=submit', icon: MessageSquare, label: 'Gửi phản hồi', color: 'text-blue-600' },
               { to: '/proposals/submit', icon: Star, label: 'Kiến nghị mới', color: 'text-emerald-600' },
               { to: '/complaints/submit', icon: AlertTriangle, label: 'Gửi khiếu nại', color: 'text-orange-600' },
               { to: '/evaluation', icon: BarChart3, label: 'Đánh giá tháng này', color: 'text-[hsl(var(--primary))]' },

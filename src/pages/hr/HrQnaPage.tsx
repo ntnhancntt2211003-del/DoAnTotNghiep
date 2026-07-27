@@ -31,12 +31,12 @@ const HrQnaPage: React.FC = () => {
 
       <div className="flex gap-2 text-sm text-[hsl(var(--muted-foreground))]">
         <span>Tổng: <strong>{qnas.length}</strong></span>
-        <span>• Chờ: <strong className="text-yellow-400">{qnas.filter(q => q.status === 'PENDING').length}</strong></span>
-        <span>• Đã trả lời: <strong className="text-green-400">{qnas.filter(q => q.status === 'ANSWERED').length}</strong></span>
+        <span>• Chờ: <strong className="text-yellow-600 dark:text-yellow-400">{qnas.filter(q => q.status === 'PENDING').length}</strong></span>
+        <span>• Đã trả lời: <strong className="text-green-600 dark:text-green-400">{qnas.filter(q => q.status === 'ANSWERED').length}</strong></span>
       </div>
 
       {isLoading ? <div className="text-center py-12 text-[hsl(var(--muted-foreground))]">Đang tải...</div>
-        : isError ? <div className="text-center py-12 text-red-400"><HelpCircle className="h-8 w-8 mx-auto mb-2 opacity-40" /><p>{getApiErrorMessage(error, 'Không tải được danh sách câu hỏi')}</p></div>
+        : isError ? <div className="text-center py-12 text-red-600 dark:text-red-400"><HelpCircle className="h-8 w-8 mx-auto mb-2 opacity-40" /><p>{getApiErrorMessage(error, 'Không tải được danh sách câu hỏi')}</p></div>
         : qnas.length === 0 ? <div className="text-center py-12 text-[hsl(var(--muted-foreground))]"><HelpCircle className="h-8 w-8 mx-auto mb-2 opacity-40" /><p>Không có câu hỏi nào</p></div>
         : (
           <div className="space-y-3">

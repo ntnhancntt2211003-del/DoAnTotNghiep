@@ -1,25 +1,28 @@
 import React, { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { MessageSquare, Filter, CheckCircle, XCircle, Eye, EyeOff } from 'lucide-react'
+import { MessageSquare, Filter, Eye, EyeOff } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   feedbackApi, FeedbackTypeLabel, FeedbackStatusLabel,
   type Feedback, type FeedbackStatus, type FeedbackType,
 } from '@/api/feedback'
 import { getApiErrorMessage } from '@/lib/utils'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 
+/** Trạng thái HR được phép set — WITHDRAWN chỉ do nhân viên tự thu hồi */
 const STATUS_OPTIONS: FeedbackStatus[] = ['PENDING', 'REVIEWING', 'RESOLVED', 'REJECTED']
-const statusVariant: Record<FeedbackStatus, 'default' | 'warning' | 'success' | 'destructive'> = {
-  PENDING: 'warning', REVIEWING: 'default', RESOLVED: 'success', REJECTED: 'destructive',
+/** BE mặc định ẩn phản hồi đã thu hồi, chọn đúng trạng thái này mới xem được */
+const FILTER_STATUS_OPTIONS: FeedbackStatus[] = [...STATUS_OPTIONS, 'WITHDRAWN']
+const statusVariant: Record<FeedbackStatus, 'default' | 'warning' | 'success' | 'destructive' | 'outline'> = {
+  PENDING: 'warning', REVIEWING: 'default', RESOLVED: 'success', REJECTED: 'destructive', WITHDRAWN: 'outline',
 }
 
 const SENTIMENT_COLOR: Record<string, string> = {
-  POSITIVE: 'text-green-400', NEGATIVE: 'text-red-400', NEUTRAL: 'text-gray-400',
+  POSITIVE: 'text-green-600 dark:text-green-400', NEGATIVE: 'text-red-600 dark:text-red-400', NEUTRAL: 'text-gray-600 dark:text-gray-400',
 }
 const SENTIMENT_LABEL: Record<string, string> = {
   POSITIVE: 'Tích cực', NEGATIVE: 'Tiêu cực', NEUTRAL: 'Trung lập',
@@ -74,10 +77,10 @@ const HrFeedbacksPage: React.FC = () => {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Tổng', value: stats.total, color: 'text-blue-400' },
-            { label: 'Chờ xử lý', value: stats.byStatus?.pending, color: 'text-yellow-400' },
-            { label: 'Đã giải quyết', value: stats.byStatus?.resolved, color: 'text-green-400' },
-            { label: 'Từ chối', value: stats.byStatus?.rejected, color: 'text-red-400' },
+            { label: 'Tổng', value: stats.total, color: 'text-blue-600 dark:text-blue-400' },
+            { label: 'Chờ xử lý', value: stats.byStatus?.pending, color: 'text-yellow-600 dark:text-yellow-400' },
+            { label: 'Đã giải quyết', value: stats.byStatus?.resolved, color: 'text-green-600 dark:text-green-400' },
+            { label: 'Từ chối', value: stats.byStatus?.rejected, color: 'text-red-600 dark:text-red-400' },
           ].map((s) => (
             <Card key={s.label}>
               <CardContent className="pt-4 pb-4">
@@ -105,7 +108,7 @@ const HrFeedbacksPage: React.FC = () => {
             onChange={(e) => { setFilterStatus(e.target.value as any); setPage(1) }}
           >
             <option value="">Tất cả trạng thái</option>
-            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{FeedbackStatusLabel[s]}</option>)}
+            {FILTER_STATUS_OPTIONS.map((s) => <option key={s} value={s}>{FeedbackStatusLabel[s]}</option>)}
           </select>
           <select
             className="rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-sm focus:outline-none"
@@ -209,6 +212,13 @@ const HrFeedbacksPage: React.FC = () => {
                 </div>
               )}
 
+              {selected.status === 'WITHDRAWN' ? (
+                <div className="border-t border-[hsl(var(--border))] pt-3">
+                  <p className="text-sm text-[hsl(var(--muted-foreground))]">
+                    Nhân viên đã thu hồi phản hồi này nên không thể cập nhật trạng thái.
+                  </p>
+                </div>
+              ) : (
               <div className="border-t border-[hsl(var(--border))] pt-3 space-y-3">
                 <Label className="text-sm">Cập nhật trạng thái</Label>
                 <select
@@ -225,16 +235,19 @@ const HrFeedbacksPage: React.FC = () => {
                   onChange={(e) => setStatusForm({ ...statusForm, hrNote: e.target.value })}
                 />
               </div>
+              )}
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
-            <Button
-              onClick={() => selected && updateMut.mutate({ id: selected.id, data: statusForm })}
-              disabled={updateMut.isPending}
-            >
-              {updateMut.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
-            </Button>
+            {selected?.status !== 'WITHDRAWN' && (
+              <Button
+                onClick={() => selected && updateMut.mutate({ id: selected.id, data: statusForm })}
+                disabled={updateMut.isPending}
+              >
+                {updateMut.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

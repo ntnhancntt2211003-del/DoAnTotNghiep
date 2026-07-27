@@ -58,7 +58,7 @@ const AiChatWidget: React.FC = () => {
         <button
           onClick={() => setOpen(true)}
           className="fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg hover:opacity-90 transition-opacity flex items-center justify-center"
-          title="Trợ lý AI HR"
+          title="Trợ lý AI HR" aria-label="Trợ lý AI HR"
         >
           <Bot className="h-6 w-6" />
         </button>
@@ -77,10 +77,10 @@ const AiChatWidget: React.FC = () => {
               </div>
             </div>
             <div className="flex gap-1">
-              <button onClick={() => setOpen(false)} className="p-1.5 rounded hover:bg-white/20 transition-colors" title="Thu nhỏ">
+              <button onClick={() => setOpen(false)} className="p-1.5 rounded hover:bg-white/20 transition-colors" title="Thu nhỏ" aria-label="Thu nhỏ">
                 <Minimize2 className="h-4 w-4" />
               </button>
-              <button onClick={() => { setOpen(false); setMessages([INITIAL_MESSAGE]) }} className="p-1.5 rounded hover:bg-white/20 transition-colors" title="Đóng">
+              <button onClick={() => { setOpen(false); setMessages([INITIAL_MESSAGE]) }} className="p-1.5 rounded hover:bg-white/20 transition-colors" title="Đóng" aria-label="Đóng">
                 <X className="h-4 w-4" />
               </button>
             </div>

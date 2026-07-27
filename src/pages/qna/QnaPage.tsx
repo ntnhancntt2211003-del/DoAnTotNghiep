@@ -6,7 +6,6 @@ import { qnaApi, type QnA } from '@/api/qna'
 import { getApiErrorMessage } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 
@@ -77,7 +76,7 @@ const QnaPage: React.FC = () => {
 
       {/* Danh sách câu hỏi */}
       {isLoading ? <div className="text-center py-8 text-[hsl(var(--muted-foreground))]">Đang tải...</div>
-        : isError ? <p className="text-center text-sm text-red-400 py-6">{getApiErrorMessage(error, 'Không tải được danh sách câu hỏi')}</p>
+        : isError ? <p className="text-center text-sm text-red-600 dark:text-red-400 py-6">{getApiErrorMessage(error, 'Không tải được danh sách câu hỏi')}</p>
         : qnas.length === 0 ? <p className="text-center text-sm text-[hsl(var(--muted-foreground))] py-6">Chưa có câu hỏi nào</p>
         : (
           <div className="space-y-3">
