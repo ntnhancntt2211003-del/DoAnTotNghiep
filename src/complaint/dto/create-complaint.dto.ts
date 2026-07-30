@@ -8,7 +8,7 @@ export class CreateComplaintDto {
   title!: string;
 
   @ApiProperty({ example: 'Nội dung khiếu nại...' })
-  @IsNotEmpty() @IsString() @MinLength(10, { message: 'Nội dung tối thiểu 10 ký tự' }) @MaxLength(5000)
+  @IsNotEmpty({ message: 'Nội dung không được để trống' }) @IsString() @MaxLength(5000)
   content!: string;
 
   @ApiProperty({ enum: ComplaintType })

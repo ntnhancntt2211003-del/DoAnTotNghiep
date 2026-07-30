@@ -7,6 +7,6 @@ export class CreateProposalDto {
   title!: string;
 
   @ApiProperty({ example: 'Nội dung đề xuất chi tiết...' })
-  @IsNotEmpty() @IsString() @MinLength(10, { message: 'Nội dung tối thiểu 10 ký tự' }) @MaxLength(5000)
+  @IsNotEmpty({ message: 'Nội dung không được để trống' }) @IsString() @MaxLength(5000)
   content!: string;
 }

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { EXCLUDE_WITHDRAWN_FILTER as EXCLUDE_WITHDRAWN_PROPOSAL } from '@/proposal/constants/proposal-rules.constant';
+import { EXCLUDE_WITHDRAWN_FILTER as EXCLUDE_WITHDRAWN_COMPLAINT } from '@/complaint/constants/complaint-rules.constant';
 
 @Injectable()
 export class SearchService {
@@ -48,10 +50,10 @@ export class SearchService {
         take: 5,
       }),
 
-      // Đề xuất — employee chỉ thấy của mình, HR/admin thấy tất cả
+      // Đề xuất — employee chỉ thấy của mình, HR/admin thấy tất cả trừ bản đã thu hồi
       this.prisma.proposal.findMany({
         where: {
-          ...(isEmployee ? { authorId: userId } : {}),
+          ...(isEmployee ? { userId } : EXCLUDE_WITHDRAWN_PROPOSAL),
           content: { contains: term, mode: 'insensitive' },
         },
         select: { id: true, content: true, status: true, createdAt: true },
@@ -59,10 +61,10 @@ export class SearchService {
         take: 5,
       }),
 
-      // Khiếu nại — employee chỉ thấy của mình
+      // Khiếu nại — employee chỉ thấy của mình, HR/admin thấy tất cả trừ bản đã thu hồi
       this.prisma.complaint.findMany({
         where: {
-          ...(isEmployee ? { authorId: userId } : {}),
+          ...(isEmployee ? { userId } : EXCLUDE_WITHDRAWN_COMPLAINT),
           OR: [
             { content: { contains: term, mode: 'insensitive' } },
             { title: { contains: term, mode: 'insensitive' } },

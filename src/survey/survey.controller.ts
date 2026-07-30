@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SurveyService } from './survey.service';
 import { CreateSurveyDto } from './dto/create-survey.dto';
@@ -40,9 +40,16 @@ export class SurveyController {
 
   @Patch(':id')
   @Roles('ADMIN', 'HR')
-  @ApiOperation({ summary: 'Sửa khảo sát DRAFT (HR/Admin)' })
+  @ApiOperation({ summary: 'Sửa khảo sát — đã có lượt trả lời thì không đổi được câu hỏi (HR/Admin)' })
   update(@Param('id') id: string, @Body() dto: UpdateSurveyDto) {
     return this.service.update(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles('ADMIN', 'HR')
+  @ApiOperation({ summary: 'Xóa khảo sát chưa có lượt trả lời (HR/Admin)' })
+  remove(@Param('id') id: string) {
+    return this.service.remove(id);
   }
 
   @Patch(':id/publish')

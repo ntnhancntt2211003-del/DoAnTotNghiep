@@ -12,7 +12,6 @@ export class SendToHrDto {
   @ApiProperty({ example: 'Tôi muốn yêu cầu xác nhận tăng ca ngày 15/6...' })
   @IsNotEmpty({ message: 'Nội dung không được để trống' })
   @IsString()
-  @MinLength(10, { message: 'Nội dung tối thiểu 10 ký tự' })
   @MaxLength(1000, { message: 'Nội dung tối đa 1000 ký tự' })
   body!: string;
 }

@@ -3,6 +3,8 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { FeedbackStatus } from '@/common/enums/feedback-status.enum';
 import { SentimentType } from '@/common/enums/sentiment.enum';
 import { EXCLUDE_WITHDRAWN_FILTER } from '@/feedback/constants/feedback-rules.constant';
+import { EXCLUDE_WITHDRAWN_FILTER as EXCLUDE_WITHDRAWN_PROPOSAL } from '@/proposal/constants/proposal-rules.constant';
+import { EXCLUDE_WITHDRAWN_FILTER as EXCLUDE_WITHDRAWN_COMPLAINT } from '@/complaint/constants/complaint-rules.constant';
 
 @Injectable()
 export class DashboardService {
@@ -17,8 +19,8 @@ export class DashboardService {
       this.prisma.user.count(),
       this.prisma.feedback.count({ where: EXCLUDE_WITHDRAWN_FILTER }),
       this.prisma.survey.count(),
-      this.prisma.proposal.count(),
-      this.prisma.complaint.count(),
+      this.prisma.proposal.count({ where: EXCLUDE_WITHDRAWN_PROPOSAL }),
+      this.prisma.complaint.count({ where: EXCLUDE_WITHDRAWN_COMPLAINT }),
       this.prisma.feedback.count({ where: { status: FeedbackStatus.PENDING } }),
       this.prisma.proposal.count({ where: { status: 'PENDING' } }),
       this.prisma.complaint.count({ where: { status: 'PENDING' } }),
@@ -80,8 +82,8 @@ export class DashboardService {
     const [myFeedbacks, mySurveys, myProposals, myComplaints, announcements] = await Promise.all([
       this.prisma.feedback.count({ where: { ...EXCLUDE_WITHDRAWN_FILTER, userId } }),
       this.prisma.surveyResponse.count({ where: { userId } }),
-      this.prisma.proposal.count({ where: { userId } }),
-      this.prisma.complaint.count({ where: { userId } }),
+      this.prisma.proposal.count({ where: { ...EXCLUDE_WITHDRAWN_PROPOSAL, userId } }),
+      this.prisma.complaint.count({ where: { ...EXCLUDE_WITHDRAWN_COMPLAINT, userId } }),
       this.prisma.announcement.findMany({
         take: 5, orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }],
         select: { id: true, title: true, type: true, isPinned: true, createdAt: true },

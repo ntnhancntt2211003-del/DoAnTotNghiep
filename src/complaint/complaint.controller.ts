@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ComplaintService } from './complaint.service';
 import { CreateComplaintDto } from './dto/create-complaint.dto';
@@ -21,6 +21,18 @@ export class ComplaintController {
   @ApiOperation({ summary: 'Khiếu nại của tôi' })
   findMy(@User('id') userId: string) {
     return this.service.findMy(userId);
+  }
+
+  @Patch('my/:id/withdraw')
+  @ApiOperation({ summary: 'Thu hồi khiếu nại của tôi khi HR chưa xử lý (Employee)' })
+  withdraw(@Param('id') id: string, @User('id') userId: string) {
+    return this.service.withdraw(id, userId);
+  }
+
+  @Delete('my/:id')
+  @ApiOperation({ summary: 'Xóa khiếu nại của tôi khi chưa xử lý hoặc đã thu hồi (Employee)' })
+  remove(@Param('id') id: string, @User('id') userId: string) {
+    return this.service.remove(id, userId);
   }
 
   @Get()

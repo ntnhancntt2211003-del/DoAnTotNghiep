@@ -11,4 +11,6 @@ export enum ComplaintStatus {
   IN_PROGRESS = 'IN_PROGRESS',
   RESOLVED = 'RESOLVED',
   REJECTED = 'REJECTED',
+  /** Người gửi tự thu hồi khi HR chưa xử lý */
+  WITHDRAWN = 'WITHDRAWN',
 }

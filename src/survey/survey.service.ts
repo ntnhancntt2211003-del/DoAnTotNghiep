@@ -46,9 +46,19 @@ export class SurveyService {
   }
 
   async update(id: string, dto: UpdateSurveyDto) {
-    const survey = await this.prisma.survey.findUnique({ where: { id } });
+    const survey = await this.prisma.survey.findUnique({
+      where: { id },
+      include: { _count: { select: { responses: true } } },
+    });
     if (!survey) throw new NotFoundException('Khảo sát', id);
-    if (survey.status !== SurveyStatus.DRAFT) throw new ConflictException('Chỉ có thể sửa khảo sát ở trạng thái DRAFT');
+
+    // Đã có người điền thì câu hỏi phải giữ nguyên, nếu không các câu trả lời đã thu sẽ bị xóa theo.
+    const responseCount = survey._count.responses;
+    if (responseCount > 0 && dto.questions !== undefined) {
+      throw new ConflictException(
+        `Khảo sát đã có ${responseCount} lượt trả lời nên không thể thay đổi danh sách câu hỏi. Chỉ sửa được tiêu đề, mô tả và thời gian.`,
+      );
+    }
 
     try {
       if (dto.questions !== undefined) {
@@ -99,6 +109,29 @@ export class SurveyService {
     const survey = await this.prisma.survey.findUnique({ where: { id } });
     if (!survey) throw new NotFoundException('Khảo sát', id);
     return this.prisma.survey.update({ where: { id }, data: { status: SurveyStatus.CLOSED } });
+  }
+
+  async remove(id: string) {
+    const survey = await this.prisma.survey.findUnique({
+      where: { id },
+      include: { _count: { select: { responses: true } } },
+    });
+    if (!survey) throw new NotFoundException('Khảo sát', id);
+
+    // Xóa khảo sát sẽ cascade xóa cả câu hỏi và câu trả lời — không cho mất dữ liệu đã thu thập.
+    const responseCount = survey._count.responses;
+    if (responseCount > 0) {
+      throw new ConflictException(
+        `Không thể xóa: khảo sát đã có ${responseCount} lượt trả lời. Hãy dùng chức năng Đóng khảo sát để ngừng nhận phản hồi.`,
+      );
+    }
+
+    try {
+      await this.prisma.survey.delete({ where: { id } });
+      return { id: survey.id, title: survey.title };
+    } catch (e: any) {
+      throw new InternalServerException(e.message);
+    }
   }
 
   // HR: xem tất cả khảo sát
