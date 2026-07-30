@@ -13,7 +13,6 @@ const FEEDBACK_TYPES: FeedbackType[] = ['SALARY', 'OVERTIME', 'ENVIRONMENT', 'EQ
 
 const MAX_FILES = 5
 const MAX_FILE_SIZE = 10 * 1024 * 1024
-const MIN_CONTENT_LENGTH = 10
 
 const EMPTY_FORM = {
   type: '' as FeedbackType | '',
@@ -95,9 +94,7 @@ const SubmitFeedbackForm: React.FC<SubmitFeedbackFormProps> = ({ onSubmitted, on
     const nextErrors: FormErrors = {}
     if (!form.type) nextErrors.type = 'Vui lòng chọn loại phản hồi'
     if (!form.title.trim()) nextErrors.title = 'Vui lòng nhập tiêu đề'
-    if (form.content.trim().length < MIN_CONTENT_LENGTH) {
-      nextErrors.content = `Nội dung phải có ít nhất ${MIN_CONTENT_LENGTH} ký tự`
-    }
+    if (!form.content.trim()) nextErrors.content = 'Vui lòng nhập nội dung'
 
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
@@ -195,7 +192,7 @@ const SubmitFeedbackForm: React.FC<SubmitFeedbackFormProps> = ({ onSubmitted, on
                 <FieldError id="feedback-content-error" message={errors.content} />
               ) : (
                 <p id="feedback-content-hint" className="text-xs text-[hsl(var(--muted-foreground))]">
-                  Tối thiểu {MIN_CONTENT_LENGTH} ký tự
+                  Mô tả càng cụ thể, Nhân sự càng dễ xử lý
                 </p>
               )}
               <p className="ml-auto shrink-0 text-xs text-[hsl(var(--muted-foreground))]">{form.content.length}/5000</p>

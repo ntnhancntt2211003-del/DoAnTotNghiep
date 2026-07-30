@@ -1,19 +1,60 @@
-import React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import React, { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Plus } from 'lucide-react'
-import { complaintApi, ComplaintTypeLabel, ComplaintStatusLabel, type Complaint, type ComplaintStatus } from '@/api/complaint'
+import { AlertTriangle, Plus, Undo2, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  complaintApi, ComplaintTypeLabel, ComplaintStatusLabel,
+  canWithdrawComplaint, canDeleteComplaint,
+  type Complaint, type ComplaintStatus,
+} from '@/api/complaint'
+import { getApiErrorMessage } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 
-const statusVariant: Record<ComplaintStatus, 'default' | 'warning' | 'success' | 'destructive'> = {
-  PENDING: 'warning', IN_PROGRESS: 'default', RESOLVED: 'success', REJECTED: 'destructive',
+const statusVariant: Record<ComplaintStatus, 'default' | 'warning' | 'success' | 'destructive' | 'outline'> = {
+  PENDING: 'warning', IN_PROGRESS: 'default', RESOLVED: 'success', REJECTED: 'destructive', WITHDRAWN: 'outline',
 }
 
+/** Hành động người gửi đang xác nhận trên khiếu nại của mình */
+type PendingAction = { kind: 'withdraw' | 'delete'; complaint: Complaint }
+
 const MyComplaintsPage: React.FC = () => {
+  const qc = useQueryClient()
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
+
   const { data, isLoading } = useQuery({ queryKey: ['my-complaints'], queryFn: complaintApi.getMy })
   const complaints: Complaint[] = (data?.data as any)?.data ?? data?.data ?? []
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['my-complaints'] })
+    // Số khiếu nại trên dashboard cá nhân cũng đổi theo
+    qc.invalidateQueries({ queryKey: ['employee-dashboard'] })
+  }
+
+  const withdrawMut = useMutation({
+    mutationFn: (id: string) => complaintApi.withdraw(id),
+    onSuccess: () => { invalidate(); setPendingAction(null); toast.success('Đã thu hồi khiếu nại') },
+    onError: (e) => toast.error(getApiErrorMessage(e, 'Thu hồi thất bại')),
+  })
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => complaintApi.remove(id),
+    onSuccess: () => { invalidate(); setPendingAction(null); toast.success('Đã xóa khiếu nại') },
+    onError: (e) => toast.error(getApiErrorMessage(e, 'Xóa thất bại')),
+  })
+
+  const isActing = withdrawMut.isPending || deleteMut.isPending
+
+  const confirmAction = () => {
+    if (!pendingAction) return
+    if (pendingAction.kind === 'withdraw') withdrawMut.mutate(pendingAction.complaint.id)
+    else deleteMut.mutate(pendingAction.complaint.id)
+  }
 
   return (
     <div className="space-y-6">
@@ -46,13 +87,66 @@ const MyComplaintsPage: React.FC = () => {
                       <p className="text-xs text-[hsl(var(--muted-foreground))] mt-2">{new Date(c.createdAt).toLocaleDateString('vi-VN')}</p>
                       {c.hrNote && <p className="text-xs mt-2 p-2 rounded bg-[hsl(var(--secondary))] text-[hsl(var(--muted-foreground))]">HR: {c.hrNote}</p>}
                     </div>
-                    <Badge variant={statusVariant[c.status]} className="shrink-0">{ComplaintStatusLabel[c.status]}</Badge>
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <Badge variant={statusVariant[c.status]}>{ComplaintStatusLabel[c.status]}</Badge>
+                      {(canWithdrawComplaint(c.status) || canDeleteComplaint(c.status)) && (
+                        <div className="flex gap-1">
+                          {canWithdrawComplaint(c.status) && (
+                            <Button size="sm" variant="outline" className="gap-1" disabled={isActing}
+                              onClick={() => setPendingAction({ kind: 'withdraw', complaint: c })}>
+                              <Undo2 className="h-3.5 w-3.5" /> Thu hồi
+                            </Button>
+                          )}
+                          {canDeleteComplaint(c.status) && (
+                            <Button size="sm" variant="outline" className="gap-1 text-[hsl(var(--destructive))]" disabled={isActing}
+                              onClick={() => setPendingAction({ kind: 'delete', complaint: c })}>
+                              <Trash2 className="h-3.5 w-3.5" /> Xóa
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
+
+      <Dialog open={!!pendingAction} onOpenChange={(v) => { if (!v) setPendingAction(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {pendingAction?.kind === 'withdraw' ? 'Thu hồi khiếu nại?' : 'Xóa khiếu nại?'}
+            </DialogTitle>
+            <DialogDescription>
+              {pendingAction?.kind === 'withdraw' ? (
+                <>
+                  Khiếu nại <strong className="text-[hsl(var(--foreground))]">{pendingAction.complaint.title}</strong> sẽ
+                  được đánh dấu đã thu hồi và HR không xử lý nữa. Bạn vẫn xem lại được hoặc xóa hẳn sau đó.
+                </>
+              ) : (
+                <>
+                  Khiếu nại <strong className="text-[hsl(var(--foreground))]">{pendingAction?.complaint.title}</strong> sẽ
+                  bị xóa khỏi hệ thống. Hành động này không thể hoàn tác.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingAction(null)}>Hủy</Button>
+            <Button
+              variant={pendingAction?.kind === 'delete' ? 'destructive' : 'default'}
+              disabled={isActing}
+              onClick={confirmAction}
+            >
+              {isActing
+                ? 'Đang xử lý...'
+                : pendingAction?.kind === 'withdraw' ? 'Thu hồi' : 'Xóa khiếu nại'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -86,7 +86,7 @@ const HrAnnouncementsPage: React.FC = () => {
     if (!form.title.trim()) { toast.error('Vui lòng nhập tiêu đề'); return }
     if (form.title.trim().length < 3) { toast.error('Tiêu đề tối thiểu 3 ký tự'); return }
     if (!form.content.trim()) { toast.error('Vui lòng nhập nội dung'); return }
-    if (form.content.trim().length < 10) { toast.error('Nội dung tối thiểu 10 ký tự'); return }
+    if (!form.content.trim()) { toast.error('Vui lòng nhập nội dung'); return }
     if (editing) updateMut.mutate({ id: editing.id, data: form })
     else createMut.mutate(form)
   }

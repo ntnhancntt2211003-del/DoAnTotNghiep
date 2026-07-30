@@ -25,7 +25,7 @@ const SubmitComplaintPage: React.FC = () => {
   const handleSubmit = () => {
     if (!form.type) { toast.error('Vui lòng chọn loại khiếu nại'); return }
     if (!form.title.trim()) { toast.error('Vui lòng nhập tiêu đề'); return }
-    if (!form.content.trim() || form.content.length < 10) { toast.error('Nội dung phải ít nhất 10 ký tự'); return }
+    if (!form.content.trim()) { toast.error('Vui lòng nhập nội dung'); return }
     mutation.mutate()
   }
 

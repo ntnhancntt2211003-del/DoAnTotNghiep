@@ -9,9 +9,12 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 
+/** Trạng thái HR được phép set — WITHDRAWN chỉ do người gửi tự thu hồi */
 const STATUS_OPTIONS: ComplaintStatus[] = ['PENDING', 'IN_PROGRESS', 'RESOLVED', 'REJECTED']
-const statusVariant: Record<ComplaintStatus, 'default' | 'warning' | 'success' | 'destructive'> = {
-  PENDING: 'warning', IN_PROGRESS: 'default', RESOLVED: 'success', REJECTED: 'destructive',
+/** BE mặc định ẩn khiếu nại đã thu hồi, chọn đúng trạng thái này mới xem được */
+const FILTER_STATUS_OPTIONS: ComplaintStatus[] = [...STATUS_OPTIONS, 'WITHDRAWN']
+const statusVariant: Record<ComplaintStatus, 'default' | 'warning' | 'success' | 'destructive' | 'outline'> = {
+  PENDING: 'warning', IN_PROGRESS: 'default', RESOLVED: 'success', REJECTED: 'destructive', WITHDRAWN: 'outline',
 }
 
 const HrComplaintsPage: React.FC = () => {
@@ -40,7 +43,7 @@ const HrComplaintsPage: React.FC = () => {
         </div>
         <select className="rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
           <option value="">Tất cả</option>
-          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{ComplaintStatusLabel[s]}</option>)}
+          {FILTER_STATUS_OPTIONS.map((s) => <option key={s} value={s}>{ComplaintStatusLabel[s]}</option>)}
         </select>
       </div>
 
@@ -81,17 +84,27 @@ const HrComplaintsPage: React.FC = () => {
                 <p className="font-semibold text-base mb-1">{selected.title}</p>
                 <p className="text-sm text-[hsl(var(--muted-foreground))] whitespace-pre-wrap">{selected.content}</p>
               </div>
-              <div className="border-t border-[hsl(var(--border))] pt-3 space-y-3">
-                <select className="w-full rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2 text-sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ComplaintStatus })}>
-                  {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{ComplaintStatusLabel[s]}</option>)}
-                </select>
-                <textarea className="w-full min-h-20 rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2 text-sm resize-none focus:outline-none" placeholder="Ghi chú HR..." value={form.hrNote} onChange={(e) => setForm({ ...form, hrNote: e.target.value })} />
-              </div>
+              {selected.status === 'WITHDRAWN' ? (
+                <div className="border-t border-[hsl(var(--border))] pt-3">
+                  <p className="text-sm text-[hsl(var(--muted-foreground))]">
+                    Người gửi đã thu hồi khiếu nại này nên không thể cập nhật trạng thái.
+                  </p>
+                </div>
+              ) : (
+                <div className="border-t border-[hsl(var(--border))] pt-3 space-y-3">
+                  <select className="w-full rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2 text-sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ComplaintStatus })}>
+                    {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{ComplaintStatusLabel[s]}</option>)}
+                  </select>
+                  <textarea className="w-full min-h-20 rounded-md border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-2 text-sm resize-none focus:outline-none" placeholder="Ghi chú HR..." value={form.hrNote} onChange={(e) => setForm({ ...form, hrNote: e.target.value })} />
+                </div>
+              )}
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Đóng</Button>
-            <Button onClick={() => selected && updateMut.mutate({ id: selected.id, data: form })} disabled={updateMut.isPending}>Lưu</Button>
+            {selected?.status !== 'WITHDRAWN' && (
+              <Button onClick={() => selected && updateMut.mutate({ id: selected.id, data: form })} disabled={updateMut.isPending}>Lưu</Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

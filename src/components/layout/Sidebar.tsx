@@ -137,7 +137,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpen, onMo
     if (title.length < 3) { toast.error('Tiêu đề tối thiểu 3 ký tự'); return }
     if (title.length > 200) { toast.error('Tiêu đề tối đa 200 ký tự'); return }
     if (!body) { toast.error('Vui lòng nhập nội dung'); return }
-    if (body.length < 10) { toast.error('Nội dung tối thiểu 10 ký tự'); return }
+    if (!body.trim()) { toast.error('Vui lòng nhập nội dung'); return }
     if (body.length > 1000) { toast.error('Nội dung tối đa 1000 ký tự'); return }
     sendMutation.mutate({ title, body })
   }

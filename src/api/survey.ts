@@ -55,10 +55,20 @@ export interface UpdateSurveyDto {
   }[]
 }
 
+/** Số lượt đã trả lời — dùng để quyết định được sửa câu hỏi hay xóa khảo sát hay không */
+export const surveyResponseCount = (survey: Survey): number => survey._count?.responses ?? 0
+
+/** Đã có người điền thì câu hỏi phải giữ nguyên để không mất câu trả lời đã thu */
+export const canEditSurveyQuestions = (survey: Survey): boolean => surveyResponseCount(survey) === 0
+
+/** Chỉ xóa được khảo sát chưa ai điền */
+export const canDeleteSurvey = (survey: Survey): boolean => surveyResponseCount(survey) === 0
+
 export const surveyApi = {
   // HR
   create: (data: CreateSurveyDto) => apiClient.post<Survey>('/surveys', data),
   update: (id: string, data: UpdateSurveyDto) => apiClient.patch<Survey>(`/surveys/${id}`, data),
+  remove: (id: string) => apiClient.delete<{ id: string; title: string }>(`/surveys/${id}`),
   getAll: () => apiClient.get<Survey[]>('/surveys'),
   publish: (id: string) => apiClient.patch<Survey>(`/surveys/${id}/publish`),
   close: (id: string) => apiClient.patch<Survey>(`/surveys/${id}/close`),
