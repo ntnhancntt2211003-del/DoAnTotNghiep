@@ -30,20 +30,37 @@ const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue = []
 }
 
+// Public auth endpoints: a 401 here means bad credentials / no session,
+// NOT an expired access token. Refreshing would only produce a useless call.
+const NO_REFRESH_PATHS = [
+  '/auth/login',
+  '/auth/refresh',
+  '/auth/register',
+  '/auth/verify-register-otp',
+  '/auth/resend-register-otp',
+  '/auth/change-password/send-otp',
+  '/auth/change-password/verify-otp',
+]
+
+const shouldAttemptRefresh = (config: { url?: string } | undefined): boolean => {
+  const url = config?.url ?? ''
+  if (NO_REFRESH_PATHS.some((path) => url.includes(path))) return false
+  // No stored session => no refresh cookie to exchange
+  return useAuthStore.getState().isAuthenticated
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest?._retry && shouldAttemptRefresh(originalRequest)) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })
+        }).then((token) => {
+          originalRequest.headers.Authorization = `Bearer ${token}`
+          return apiClient(originalRequest)
         })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`
-            return apiClient(originalRequest)
-          })
-          .catch(Promise.reject)
       }
 
       originalRequest._retry = true
@@ -52,16 +69,17 @@ apiClient.interceptors.response.use(
       try {
         const { data } = await axios.post(`${BASE_URL}/auth/refresh`, {}, { withCredentials: true })
         const newToken = data?.accessToken ?? data?.data?.accessToken
-        if (newToken) {
-          useAuthStore.getState().setAccessToken(newToken)
-          processQueue(null, newToken)
-          originalRequest.headers.Authorization = `Bearer ${newToken}`
-          return apiClient(originalRequest)
-        }
+        if (!newToken) throw error
+        useAuthStore.getState().setAccessToken(newToken)
+        processQueue(null, newToken)
+        originalRequest.headers.Authorization = `Bearer ${newToken}`
+        return apiClient(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError, null)
         useAuthStore.getState().logout()
-        window.location.href = '/login'
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login'
+        }
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

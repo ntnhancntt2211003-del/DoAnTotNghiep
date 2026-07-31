@@ -12,6 +12,7 @@ const LoginPage = React.lazy(() => import('./pages/auth/LoginPage'))
 const GoogleCallbackPage = React.lazy(() => import('./pages/auth/GoogleCallbackPage'))
 const RegisterPage = React.lazy(() => import('./pages/auth/RegisterPage'))
 const PendingPage = React.lazy(() => import('./pages/auth/PendingPage'))
+const CompleteProfilePage = React.lazy(() => import('./pages/auth/CompleteProfilePage'))
 const ForgotPasswordPage = React.lazy(() => import('./pages/auth/ForgotPasswordPage'))
 
 // Common pages
@@ -78,6 +79,7 @@ function AppInner() {
           <Route path="/google/callback" element={<GoogleCallbackPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/register/pending" element={<PendingPage />} />
+          <Route path="/complete-profile" element={<CompleteProfilePage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
           {/* Protected routes */}

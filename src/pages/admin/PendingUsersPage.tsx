@@ -1,12 +1,35 @@
 import React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, XCircle, Users, Mail, Phone, Building2, Briefcase, BadgeCheck } from 'lucide-react'
+import { CheckCircle2, XCircle, Users, Mail, Phone, Building2, Briefcase, BadgeCheck, GraduationCap, HardHat, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { usersApi } from '@/api/users'
 import { getApiErrorMessage } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+
+/**
+ * isIntern: true = sinh viên thực tập, false = người lao động,
+ * null/undefined = tài khoản Google chưa hoàn thiện hồ sơ (BE chặn không cho duyệt).
+ */
+const WorkerTypeBadge: React.FC<{ isIntern: boolean | null | undefined }> = ({ isIntern }) => {
+  if (isIntern === null || isIntern === undefined) {
+    return (
+      <Badge variant="outline" className="text-xs gap-1 text-amber-600 border-amber-300">
+        <AlertCircle className="h-3 w-3" />Chưa hoàn thiện hồ sơ
+      </Badge>
+    )
+  }
+  return isIntern ? (
+    <Badge variant="outline" className="text-xs gap-1 text-blue-600 border-blue-300">
+      <GraduationCap className="h-3 w-3" />Sinh viên thực tập
+    </Badge>
+  ) : (
+    <Badge variant="outline" className="text-xs gap-1 text-emerald-600 border-emerald-300">
+      <HardHat className="h-3 w-3" />Người lao động
+    </Badge>
+  )
+}
 
 const PendingUsersPage: React.FC = () => {
   const qc = useQueryClient()
@@ -65,6 +88,7 @@ const PendingUsersPage: React.FC = () => {
                       {u.accountType === 'google' && (
                         <Badge variant="outline" className="text-xs">Google</Badge>
                       )}
+                      <WorkerTypeBadge isIntern={u.isIntern} />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-[hsl(var(--muted-foreground))]">

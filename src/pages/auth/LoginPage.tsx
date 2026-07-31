@@ -15,7 +15,8 @@ import { normalizeUserProfile } from '@/lib/userProfile'
 import { toast } from 'sonner'
 
 const schema = z.object({
-  userNameOrEmail: z.string().min(1, 'Vui lòng nhập tên đăng nhập hoặc email'),
+  // trim() để khoảng trắng thừa khi gõ tay hoặc copy/paste không làm sai lệch việc tra cứu
+  userNameOrEmail: z.string().trim().min(1, 'Vui lòng nhập tên đăng nhập hoặc email'),
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
 })
 type FormData = z.infer<typeof schema>

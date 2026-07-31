@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff, CheckCircle2, UserPlus, ArrowLeft } from 'lucide-react'
+import { Eye, EyeOff, CheckCircle2, UserPlus, ArrowLeft, GraduationCap, HardHat } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { authApi } from '@/api/auth'
+import { authApi, type WorkerType } from '@/api/auth'
 import { positionsApi } from '@/api/positions'
 import { getApiErrorMessage } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -21,12 +21,25 @@ const schema = z.object({
   fullName: z.string().min(2, 'Họ tên ít nhất 2 ký tự'),
   phone: z.string().optional(),
   positionId: z.string().optional(),
-  isIntern: z.boolean().optional(),
+  workerType: z.enum(['intern', 'employee'], {
+    message: 'Vui lòng chọn bạn là sinh viên thực tập hay người lao động',
+  }),
 }).refine(d => d.password === d.confirmPassword, {
   message: 'Mật khẩu xác nhận không khớp',
   path: ['confirmPassword'],
 })
 type FormData = z.infer<typeof schema>
+
+interface WorkerTypeOption {
+  value: WorkerType
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+const WORKER_TYPE_OPTIONS: WorkerTypeOption[] = [
+  { value: 'intern', label: 'Sinh viên thực tập', icon: GraduationCap },
+  { value: 'employee', label: 'Người lao động', icon: HardHat },
+]
 
 const RegisterPage: React.FC = () => {
   const [showPw, setShowPw] = useState(false)
@@ -34,10 +47,11 @@ const RegisterPage: React.FC = () => {
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { isIntern: false },
   })
+
+  const selectedWorkerType = watch('workerType')
 
   const { data: posData } = useQuery({ queryKey: ['positions-public'], queryFn: positionsApi.getAll })
   const positions = (posData?.data as any)?.data ?? posData?.data ?? []
@@ -52,7 +66,7 @@ const RegisterPage: React.FC = () => {
         fullName: data.fullName,
         phone: data.phone,
         positionId: data.positionId || undefined,
-        isIntern: data.isIntern,
+        isIntern: data.workerType === 'intern',
       })
       setDone(true)
     } catch (e) {
@@ -237,16 +251,38 @@ const RegisterPage: React.FC = () => {
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2.5 cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-[hsl(var(--border))] accent-[hsl(var(--primary))]"
-                    {...register('isIntern')}
-                  />
-                  <span className="text-sm text-[hsl(var(--muted-foreground))] group-hover:text-[hsl(var(--foreground))] transition-colors">
-                    Tôi là sinh viên thực tập
-                  </span>
-                </label>
+                {/* Bắt buộc chọn: checkbox "để trống = người lao động" quá dễ bỏ sót,
+                    mà loại tài khoản lại quyết định prefix mã nhân viên */}
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold">
+                    Bạn là <span className="text-[hsl(var(--destructive))]">*</span>
+                  </Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {WORKER_TYPE_OPTIONS.map((opt) => {
+                      const Icon = opt.icon
+                      const active = selectedWorkerType === opt.value
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setValue('workerType', opt.value, { shouldValidate: true })}
+                          aria-pressed={active}
+                          className={`flex items-center gap-2 rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[hsl(var(--primary))] bg-[hsl(var(--primary)/0.06)] ring-2 ring-[hsl(var(--primary)/0.25)]'
+                              : 'border-[hsl(var(--border))] hover:border-[hsl(var(--primary)/0.5)]'
+                          }`}
+                        >
+                          <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[hsl(var(--primary))]' : 'text-[hsl(var(--muted-foreground))]'}`} />
+                          <span className="text-sm font-medium text-[hsl(var(--foreground))]">{opt.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {errors.workerType && (
+                    <p className="text-xs text-[hsl(var(--destructive))]">{errors.workerType.message}</p>
+                  )}
+                </div>
               </div>
 
               <Button type="submit" className="w-full gap-2" size="lg" disabled={loading}>

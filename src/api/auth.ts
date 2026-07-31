@@ -52,6 +52,27 @@ export interface LoginResult {
   user: UserProfile
 }
 
+/** Phải khớp WorkerType enum ở BE (src/users/enums/worker-type.enum.ts) */
+export type WorkerType = 'intern' | 'employee'
+
+export interface ProfileDraft {
+  email: string
+  fullName: string | null
+  phone: string | null
+  avatarUrl: string | null
+  departmentId: string | null
+  positionId: string | null
+}
+
+export interface CompleteProfilePayload {
+  token: string
+  workerType: WorkerType
+  fullName: string
+  phone?: string
+  departmentId?: string
+  positionId?: string
+}
+
 export const authApi = {
   register: async (data: RegisterPayload): Promise<void> => {
     await apiClient.post('/auth/register', data)
@@ -76,6 +97,16 @@ export const authApi = {
   refresh: async (): Promise<LoginResult> => {
     const res = await apiClient.post<ApiResponse<LoginResult>>('/auth/refresh')
     return res.data.data
+  },
+
+  getProfileDraft: async (token: string): Promise<ProfileDraft> => {
+    const res = await apiClient.get<ApiResponse<ProfileDraft>>('/auth/complete-profile', { params: { token } })
+    return res.data.data
+  },
+
+  completeProfile: async (data: CompleteProfilePayload): Promise<{ message: string }> => {
+    const res = await apiClient.post<ApiResponse<null>>('/auth/complete-profile', data)
+    return { message: res.data.message }
   },
 
   getProfile: async (): Promise<{ user: UserProfile }> => {
