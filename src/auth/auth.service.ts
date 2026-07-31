@@ -1,21 +1,23 @@
 import { SessionService } from '@/session/session.service';
 import { UsersService } from '@/users/users.service';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { RegisterDto, VerifyRegisterOtpDto, ResendRegisterOtpDto, VerifyEmailDto, ChangePasswordVerifyDto } from '@/auth/dto/create-auth.dto';
 import type { GoogleUser } from '@/auth/passport/google/google-user.interface';
 import { comparePassword } from '@/lib/bcrypt/bcrypt';
 import type { Response } from 'express';
-import { ConflictException, InternalServerException, NotFoundException, ValidationException } from '@/common/exceptions/app.exception';
+import { AppException, ConflictException, InternalServerException, NotFoundException, UnauthorizedException, ValidationException } from '@/common/exceptions/app.exception';
 import { TokenService } from '@/auth/services/token.service';
 import { GoogleService } from '@/auth/services/google.service';
 import { PasswordService } from '@/auth/services/password.service';
 import { RegisterService } from '@/auth/services/register.service';
 import { IAuthService, ISanitizedUser } from '@/auth/interfaces/auth.interface';
+import { AccountType } from '@/common/enums/account-type.enum';
 
 @Injectable()
 export class AuthService implements IAuthService {
+    private readonly logger = new Logger(AuthService.name);
     private readonly refreshTokenName: string;
     private readonly refreshTokenSecret: string;
 
@@ -103,9 +105,12 @@ export class AuthService implements IAuthService {
     async validateUser(userNameOrEmail: string, password: string) {
         const user = await this.usersService.searchUserByEmailOrUsernameOrId(userNameOrEmail);
         if (!user) {
+            // Client luôn nhận message chung chung để không lộ tài khoản nào có thật,
+            // nhưng dev cần biết chính xác nguyên nhân nên log riêng ở môi trường development.
+            this.logLoginFailure(`Không có tài khoản nào khớp ${JSON.stringify(userNameOrEmail)}`);
             return null;
         }
-        if (user.accountType !== 'local') {
+        if (user.accountType !== AccountType.LOCAL) {
             throw new ConflictException('This account uses Google Sign-In',);
         }
         if (!user.password) {
@@ -113,6 +118,7 @@ export class AuthService implements IAuthService {
         }
         const authPass = await comparePassword(password, user.password);
         if (!authPass) {
+            this.logLoginFailure(`Sai mật khẩu cho tài khoản "${user.userName}" (${user.email})`);
             return null;
         }
         if (!user.isActive) {
@@ -132,30 +138,40 @@ export class AuthService implements IAuthService {
     async refreshToken(oldCookieRefreshToken: string, res: Response) {
         try {
             if (!oldCookieRefreshToken || oldCookieRefreshToken.trim() === '' || oldCookieRefreshToken === 'undefined') {
-                throw new ValidationException('Refresh token is missing !');
+                throw new UnauthorizedException('Refresh token is missing !');
             }
-            const decodedRefreshToken = this.jwtService.verify(oldCookieRefreshToken, { secret: this.refreshTokenSecret });
+            let decodedRefreshToken: any;
+            try {
+                decodedRefreshToken = this.jwtService.verify(oldCookieRefreshToken, { secret: this.refreshTokenSecret });
+            } catch {
+                res.clearCookie(this.refreshTokenName); // Clear expired/tampered refresh token cookie in client
+                throw new UnauthorizedException('Refresh token is invalid or expired');
+            }
             if (!decodedRefreshToken || typeof decodedRefreshToken === 'string' || !decodedRefreshToken.userId || 
                 !decodedRefreshToken._sub || !decodedRefreshToken.deviceId || typeof decodedRefreshToken.userId !== 'string' ||
                 typeof decodedRefreshToken._sub !== 'object' || typeof decodedRefreshToken._sub.email !== 'string' ||
                 typeof decodedRefreshToken._sub.roleName !== 'string' || typeof decodedRefreshToken.deviceId !== 'string'
             ) {
                 console.error('Decoded refresh token payload is invalid:', decodedRefreshToken);
-                throw new ValidationException('Invalid refresh token payload');
+                res.clearCookie(this.refreshTokenName); // Clear invalid refresh token cookie in client
+                throw new UnauthorizedException('Invalid refresh token payload');
             }
             const session = await this.sessionService.findSessionByRefreshTokenAndDeviceId(oldCookieRefreshToken, decodedRefreshToken.deviceId);
             if (!session) {
                 res.clearCookie(this.refreshTokenName); // Clear invalid refresh token cookie in client
-                throw new ValidationException('Invalid refresh token or session not found');
+                throw new UnauthorizedException('Invalid refresh token or session not found');
             }
             const userFetch = await this.usersService.searchUserByEmailOrUsernameOrId(decodedRefreshToken.userId);
             if (!userFetch || userFetch.id !== decodedRefreshToken.userId) {
                 res.clearCookie(this.refreshTokenName); // Clear invalid refresh token cookie in client
-                throw new ValidationException('User not found for the given refresh token');
+                throw new UnauthorizedException('User not found for the given refresh token');
             }
             res.clearCookie(this.refreshTokenName); // Clear old refresh token cookie
             return await this.login(userFetch as ISanitizedUser, res, decodedRefreshToken.deviceId); // Reuse login logic to generate new tokens and set cookie
         } catch (error: any) {
+            if (error instanceof AppException) {
+                throw error; // Keep the original status code (401) instead of masking it as 500
+            }
             throw new InternalServerException(`Failed to refresh token: ${error.message}`);
         }
     }
@@ -182,6 +198,13 @@ export class AuthService implements IAuthService {
             return this.tokenService.logoutAll(user.id, res);
         } catch (error: any) {
             throw new InternalServerException(`Failed to logout user from all sessions: ${error.message}`);
+        }
+    }
+
+    // Chỉ log ở development để không ghi email người dùng vào log production
+    private logLoginFailure(reason: string): void {
+        if (this.configService.get<string>('MODE') === 'development') {
+            this.logger.warn(`Đăng nhập thất bại: ${reason}`);
         }
     }
 }

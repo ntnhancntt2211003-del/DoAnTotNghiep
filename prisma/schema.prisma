@@ -31,6 +31,7 @@ model User {
   // Employee profile
   employeeCode         String?  @unique
   pendingEmployeeCode  String?           // Đang chờ admin duyệt
+  isIntern             Boolean?          // true = sinh viên thực tập, false = người lao động, null = chưa chọn (chờ hoàn thiện hồ sơ)
   fullName             String?
   phone                String?
   departmentId  String?
@@ -76,6 +77,10 @@ model Notification {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Index này đã được tạo ở migration 20260613120000_add_notification nhưng thiếu trong schema,
+  // khiến Prisma coi là drift và sinh ra DROP INDEX ở mọi migration sau. Khai báo lại cho khớp DB.
+  @@index([userId, isRead])
 }
 
 model Role {

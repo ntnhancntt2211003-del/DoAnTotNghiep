@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from '@/auth/auth.service';
 import { Public } from '@/common/decorators/metadata';
@@ -10,11 +10,13 @@ import { LocalAuthGuard } from '@/lib/passport/local-auth.guard';
 import { GoogleAuthGuard } from '@/lib/passport/google-auth.guard';
 import { ConfigService } from '@nestjs/config';
 import { ApiConsumes, ApiOperation } from '@nestjs/swagger';
-import { ConflictException, InternalServerException, NotFoundException, ValidationException } from '@/common/exceptions/app.exception';
+import { InternalServerException, UnauthorizedException, ValidationException } from '@/common/exceptions/app.exception';
 import type { IAuthController, ISanitizedUser } from '@/auth/interfaces/auth.interface';
 import { UsersService } from '@/users/users.service';
 import { UpdateProfileDto } from '@/users/dto/update-user.dto';
 import { UserImageType } from '@/users/enums/UserImageType.enum';
+import { CompleteProfileDto } from '@/auth/dto/complete-profile.dto';
+import { ProfileCompletionService } from '@/auth/services/profile-completion.service';
 
 @Controller('auth')
 export class AuthController implements IAuthController {
@@ -24,6 +26,7 @@ export class AuthController implements IAuthController {
         private readonly authService: AuthService,
         private readonly configService: ConfigService,
         private readonly usersService: UsersService,
+        private readonly profileCompletionService: ProfileCompletionService,
     ) {
         this.refreshTokenName = this.configService.get<string>('NAME_COOKIE_REFRESH_TOKEN_BROWSER')!;
         this.urlClient = this.configService.get<string>('URL_CLIENT')!;
@@ -81,7 +84,7 @@ export class AuthController implements IAuthController {
     async refreshToken(@Res({ passthrough: true }) res: Response, @Req() req: Request) {
         const oldCookieRefreshToken = req.cookies[this.refreshTokenName];
         if (!oldCookieRefreshToken) {
-            throw new ConflictException('Refresh token is missing in cookies');
+            throw new UnauthorizedException('Refresh token is missing in cookies');
         }
         const result = await this.authService.refreshToken(oldCookieRefreshToken, res);
         return {
@@ -92,6 +95,23 @@ export class AuthController implements IAuthController {
                 user: result.user,
             },
         };
+    }
+
+    @Public()
+    @Get('complete-profile')
+    @ApiOperation({ summary: 'Lấy thông tin sẵn có để điền trước vào form hoàn thiện hồ sơ (tài khoản Google)' })
+    async getProfileDraft(@Query('token') token: string) {
+        if (!token) throw new ValidationException('Thiếu token hoàn thiện hồ sơ');
+        const data = await this.profileCompletionService.getDraft(token);
+        return { statusCode: 200, message: 'Profile draft retrieved', data };
+    }
+
+    @Public()
+    @Post('complete-profile')
+    @ApiOperation({ summary: 'Hoàn thiện hồ sơ: chọn sinh viên thực tập / người lao động rồi chờ admin duyệt' })
+    async completeProfile(@Body() dto: CompleteProfileDto) {
+        const result = await this.profileCompletionService.complete(dto);
+        return { statusCode: 200, message: result.message, data: null };
     }
 
     @Get('profile')
@@ -149,7 +169,7 @@ export class AuthController implements IAuthController {
     async logout(@Res({ passthrough: true }) res: Response, @Req() req: Request, @User() user: ISanitizedUser) {
         const oldCookieRefreshToken = req.cookies[this.refreshTokenName];
         if (!oldCookieRefreshToken) {
-            throw new NotFoundException('Refresh token is missing in cookies');
+            throw new UnauthorizedException('Refresh token is missing in cookies');
         }
         const result: boolean = await this.authService.logout(user, oldCookieRefreshToken, res);
         return {
@@ -206,6 +226,11 @@ export class AuthController implements IAuthController {
     @ApiOperation({ summary: 'Google Auth Callback' })
     async googleAuthRedirect(@UserGoogle() googleUser: GoogleUser, @DeviceId() deviceId: string, @Res() res: Response) {
         const result = await this.authService.googleLogin(googleUser, res, deviceId);
+        // Chưa chọn sinh viên thực tập / người lao động → bắt hoàn thiện hồ sơ trước khi chờ duyệt
+        if ('needsProfile' in result && result.needsProfile) {
+            res.redirect(`${this.urlClient}/complete-profile?token=${encodeURIComponent(result.profileToken)}`);
+            return;
+        }
         if ('pending' in result && result.pending) {
             res.redirect(`${this.urlClient}/register/pending`);
             return;

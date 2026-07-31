@@ -14,6 +14,7 @@ export interface IUserEntity {
   roleId: string;
   roleName: string;
   // Employee profile
+  isIntern?: boolean | null; // true = sinh viên thực tập, false = người lao động, null = chưa chọn
   fullName?: string | null;
   employeeCode?: string | null;
   pendingEmployeeCode?: string | null;

@@ -17,6 +17,7 @@ import { OtpService } from '@/auth/services/otp.service';
 import { RegisterService } from '@/auth/services/register.service';
 import { PasswordService } from '@/auth/services/password.service';
 import { GoogleService } from '@/auth/services/google.service';
+import { ProfileCompletionService } from '@/auth/services/profile-completion.service';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { GoogleService } from '@/auth/services/google.service';
     RegisterService,
     PasswordService,
     GoogleService,
+    ProfileCompletionService,
   ],
   exports: [AuthService]
 })

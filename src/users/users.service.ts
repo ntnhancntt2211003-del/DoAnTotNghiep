@@ -28,11 +28,13 @@ export class UsersService implements IUsersService {
   ) { }
 
   async checkEmailOrUsernameExists(email: string, userName: string, excludeId?: string) {
+    // So sánh không phân biệt hoa/thường để không tạo được 2 tài khoản chỉ khác nhau kiểu chữ
+    // (vd: "Admin" và "ADMIN") — nếu có sẽ gây nhập nhằng khi đăng nhập.
     const user = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { email },
-          { userName }
+          { email: { equals: email, mode: 'insensitive' } },
+          { userName: { equals: userName, mode: 'insensitive' } }
         ],
         NOT: excludeId ? { id: excludeId } : undefined, // Exclude the current user when checking for updates
       }
@@ -40,10 +42,10 @@ export class UsersService implements IUsersService {
     if (!user) {
       return { exists: false, field: undefined };
     }
-    if (user.email === email) {
+    if (user.email.toLowerCase() === email?.toLowerCase()) {
       return { exists: true, field: 'email' as const };
     }
-    if (user.userName === userName) {
+    if (user.userName.toLowerCase() === userName?.toLowerCase()) {
       return { exists: true, field: 'username' as const };
     }
     return { exists: false, field: undefined };
@@ -51,19 +53,43 @@ export class UsersService implements IUsersService {
 
   // can tra ve pass de validate trong auth service
   async searchUserByEmailOrUsernameOrId(emailOrUserNameOrId: string) {
-    const user = await this.prisma.user.findFirst({
+    // Người dùng có thể gõ dư khoảng trắng hoặc bị trình duyệt tự viết hoa chữ cái đầu
+    // (vd: "Admin@umc.com"), nên cần chuẩn hoá trước khi tra cứu.
+    const identifier = emailOrUserNameOrId?.trim();
+    if (!identifier) return null;
+
+    const include = { role: { select: { roleName: true } } };
+
+    // Ưu tiên khớp chính xác để kết quả luôn xác định, kể cả khi tồn tại
+    // nhiều tài khoản chỉ khác nhau hoa/thường.
+    let user = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { email: emailOrUserNameOrId },
-          { userName: emailOrUserNameOrId },
-          { id: emailOrUserNameOrId }
+          { email: identifier },
+          { userName: identifier },
+          { id: identifier }
         ]
       },
-        include: { role: { select: { roleName: true } } }
+      include
     });
+
+    // Không khớp chính xác thì thử lại không phân biệt hoa/thường cho email và userName.
+    // Riêng id là UUID do hệ thống sinh nên luôn khớp chính xác, không cần fallback.
+    if (!user) {
+      user = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: { equals: identifier, mode: 'insensitive' } },
+            { userName: { equals: identifier, mode: 'insensitive' } }
+          ]
+        },
+        include
+      });
+    }
+
     if (!user) return null;
-    const { role, ...userData } = user || {}; // destructure to separate role from user data
-    return { ...userData, roleName: user?.role?.roleName };
+    const { role, ...userData } = user; // destructure to separate role from user data
+    return { ...userData, roleName: role?.roleName };
   }
 
   async create(createUserDto: CreateUserDto) {
@@ -345,6 +371,11 @@ export class UsersService implements IUsersService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException(`User with ID ${userId} not found`);
     if (user.isActive) throw new ValidationException('Tài khoản này đã được duyệt rồi.');
+    // Chặn duyệt khi chưa biết là sinh viên thực tập hay người lao động — đó chính là
+    // thông tin admin cần để quyết định, và mã nhân viên cũng chưa được cấp.
+    if (user.isIntern === null) {
+      throw new ValidationException('Người dùng chưa hoàn thiện hồ sơ (chưa chọn sinh viên thực tập / người lao động), không thể duyệt.');
+    }
 
     const updated = await this.prisma.user.update({
       where: { id: userId },

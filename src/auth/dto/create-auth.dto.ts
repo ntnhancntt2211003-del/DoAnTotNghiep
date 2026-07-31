@@ -79,7 +79,9 @@ export class LoginDto {
     @IsNotEmpty({ message: 'Username or email must not be empty' })
     @IsString({ message: 'Username or email must be a string' })
     @MaxLength(100, { message: 'Username or email must be at most 100 characters long' })
-    @MinLength(3, { message: 'Username or email must be at least 3 characters long' })
+    // Không đặt MinLength ở đây: ràng buộc độ dài thuộc về lúc ĐĂNG KÝ.
+    // Nếu login chặt hơn dữ liệu đã có trong DB thì những tài khoản hợp lệ
+    // nhưng tên ngắn (vd: "HR" - 2 ký tự) sẽ không bao giờ đăng nhập được.
     userNameOrEmail!: string
 
     @ApiProperty({ example: '654321', description: 'The password of the user' })

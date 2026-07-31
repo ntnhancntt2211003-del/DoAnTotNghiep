@@ -65,15 +65,25 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     /**
      * Logging
+     * 4xx là lỗi phía client (sai mật khẩu, thiếu token, validate fail...) - chuyện bình thường,
+     * chỉ log warn và không cần stack. Chỉ 5xx mới là lỗi thật sự cần điều tra.
      */
-    this.logger.error({
+    const logPayload = {
       method: request.method,
       path: request.url,
       statusCode,
       message,
       code,
-      stack: exception instanceof Error ? exception.stack : null,
-    });
+    };
+
+    if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error({
+        ...logPayload,
+        stack: exception instanceof Error ? exception.stack : null,
+      });
+    } else {
+      this.logger.warn(logPayload);
+    }
 
     /**
      * Standard Response

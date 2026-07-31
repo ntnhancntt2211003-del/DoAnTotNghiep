@@ -7,7 +7,8 @@ import { GoogleUser } from '@/auth/passport/google/google-user.interface';
 import { ConflictException, NotFoundException } from '@/common/exceptions/app.exception';
 import { AccountType } from '@/common/enums/account-type.enum';
 import { Response } from 'express';
-import { IGoogleService, ISanitizedUser } from '@/auth/interfaces/auth.interface';
+import { IGoogleLoginResult, IGoogleService, ISanitizedUser } from '@/auth/interfaces/auth.interface';
+import { ProfileCompletionService } from '@/auth/services/profile-completion.service';
 
 @Injectable()
 export class GoogleService implements IGoogleService {
@@ -18,6 +19,7 @@ export class GoogleService implements IGoogleService {
         private readonly configService: ConfigService,
         private readonly tokenService: TokenService,
         private readonly usersService: UsersService,
+        private readonly profileCompletionService: ProfileCompletionService,
     ) {
         this.defaultRoleName = this.configService.get('NAME_ROLE_USER')!;
         if (!this.defaultRoleName) {
@@ -25,9 +27,11 @@ export class GoogleService implements IGoogleService {
         }
     }
 
-    async login(googleUser: GoogleUser, res: Response, deviceId: string): Promise<{ pending: true } | Awaited<ReturnType<typeof this.tokenService.login>>> {
-        let user = await this.prismaService.user.findUnique({
-            where: { email: googleUser.email },
+    async login(googleUser: GoogleUser, res: Response, deviceId: string): Promise<IGoogleLoginResult> {
+        // So khớp email không phân biệt hoa/thường để không tạo trùng tài khoản
+        // khi email Google chỉ khác kiểu chữ so với email đã lưu trong DB.
+        let user = await this.prismaService.user.findFirst({
+            where: { email: { equals: googleUser.email, mode: 'insensitive' } },
             include: { role: { select: { roleName: true } } },
         });
 
@@ -37,6 +41,12 @@ export class GoogleService implements IGoogleService {
 
         if (!user) {
             user = await this.createGoogleUser(googleUser);
+        }
+
+        // Chưa chọn sinh viên thực tập / người lao động thì phải hoàn thiện hồ sơ trước,
+        // để admin biết đang duyệt loại tài khoản nào.
+        if (user.isIntern === null) {
+            return { needsProfile: true, profileToken: this.profileCompletionService.generateToken(user.id) };
         }
 
         if (!user.isActive) {
@@ -59,7 +69,6 @@ export class GoogleService implements IGoogleService {
 
         const baseUsername = googleUser.email.split('@')[0];
         const username = `${baseUsername}_${Date.now()}`;
-        const employeeCode = await this.usersService.generateEmployeeCode(false);
 
         return this.prismaService.user.create({
             data: {
@@ -72,7 +81,11 @@ export class GoogleService implements IGoogleService {
                 roleId: defaultRole.id,
                 password: null,
                 isActive: false,
-                employeeCode,
+                // Đăng nhập Google không hỏi được là sinh viên thực tập hay người lao động,
+                // mà prefix mã nhân viên lại phụ thuộc vào đó (U00001 vs 00001).
+                // Nên để trống cả hai, cấp mã đúng loại ở bước hoàn thiện hồ sơ.
+                isIntern: null,
+                employeeCode: null,
             },
             include: { role: { select: { roleName: true } } },
         });

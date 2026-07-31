@@ -112,6 +112,17 @@ export interface ILoginResult {
   user: ISanitizedUser;
 }
 
+/**
+ * Kết quả đăng nhập Google, 3 nhánh:
+ * - needsProfile: chưa chọn sinh viên/người lao động → phải hoàn thiện hồ sơ trước khi admin duyệt
+ * - pending: hồ sơ đủ rồi nhưng đang chờ admin duyệt
+ * - ILoginResult: đã được duyệt, cấp token bình thường
+ */
+export type IGoogleLoginResult =
+  | ILoginResult
+  | { pending: true }
+  | { needsProfile: true; profileToken: string };
+
 export interface ISanitizedUser {
   id: string;
   email: string;
@@ -138,7 +149,7 @@ export interface IAuthService {
   validateUser(userNameOrEmail: string, password: string): Promise<ILocalValidateResult | null>;
   login(user: ISanitizedUser, res: Response, deviceId: string): Promise<ILoginResult>;
   refreshToken(oldCookieRefreshToken: string, res: Response): Promise<ILoginResult>;
-  googleLogin(googleUser: IGoogleUser, res: Response, deviceId: string): Promise<ILoginResult | { pending: true }>;
+  googleLogin(googleUser: IGoogleUser, res: Response, deviceId: string): Promise<IGoogleLoginResult>;
   logout(user: ISanitizedUser, oldCookieRefreshToken: string, res: Response): Promise<boolean>;
   logoutAll(user: ISanitizedUser, res: Response): Promise<boolean>;
 }
@@ -172,7 +183,32 @@ export interface IPasswordService {
 }
 
 export interface IGoogleService {
-  login(googleUser: IGoogleUser, res: Response, deviceId: string): Promise<ILoginResult | { pending: true }>;
+  login(googleUser: IGoogleUser, res: Response, deviceId: string): Promise<IGoogleLoginResult>;
+}
+
+/** Thông tin sẵn có để điền trước vào form hoàn thiện hồ sơ */
+export interface IProfileDraft {
+  email: string;
+  fullName: string | null;
+  phone: string | null;
+  avatarUrl: string | null;
+  departmentId: string | null;
+  positionId: string | null;
+}
+
+export interface ICompleteProfileDto {
+  token: string;
+  workerType: string;
+  fullName: string;
+  phone?: string;
+  departmentId?: string;
+  positionId?: string;
+}
+
+export interface IProfileCompletionService {
+  generateToken(userId: string): string;
+  getDraft(token: string): Promise<IProfileDraft>;
+  complete(dto: ICompleteProfileDto): Promise<IRegisterResult>;
 }
 
 /* ------------------------------------------------------------
@@ -197,6 +233,8 @@ export interface IAuthController {
   resendRegisterOtp(dto: IResendRegisterOtpDto): Promise<IApiResponse<IRegisterResult>>;
   login(res: Response, user: ISanitizedUser, dto: ILoginDto, deviceId: string): Promise<IApiResponse<ILoginResult>>;
   refreshToken(res: Response, req: Request): Promise<IApiResponse<ILoginResult>>;
+  getProfileDraft(token: string): Promise<IApiResponse<IProfileDraft>>;
+  completeProfile(dto: ICompleteProfileDto): Promise<IApiResponse<null>>;
   getProfile(userId: string): Promise<IApiResponse<{ user: IUserEntity }>>;
   changePasswordWithOtp(dto: IVerifyEmailDto): Promise<IApiResponse<{ otpExpire: string }>>;
   verifyChangePasswordOtp(dto: IChangePasswordVerifyDto): Promise<IApiResponse<ISanitizedUser>>;

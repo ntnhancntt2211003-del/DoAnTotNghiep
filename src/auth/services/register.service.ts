@@ -62,6 +62,7 @@ export class RegisterService implements IRegisterService {
                 departmentId: departmentId || null,
                 positionId: positionId || null,
                 employeeCode,
+                isIntern: !!isIntern, // lưu lại để admin biết là sinh viên thực tập hay người lao động
             },
         });
 
